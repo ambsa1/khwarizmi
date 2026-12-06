@@ -1,4 +1,4 @@
-// The explainer player of the new curriculum (الصف الثاني · الرياضيات · الشرح الأول «طائرة المقاعد»).
+// The explainer player of the new curriculum (الصف الثاني · الرياضيات: الشرح الأول «طائرة المقاعد», الشرح الثاني «أكواب الأصدقاء»).
 // The narration (شرح1.mp3, never processed, playbackRate 1) is the clock: the scene renders at audio.currentTime.
 // Effects fire when the clock crosses their time. Reduced motion: each beat shows its settled picture (STILLS).
 // The first viewing plays to the end (no skip); a stop resumes from the start of the part it stopped in.
@@ -7,25 +7,36 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, useProfile } from '../state/store';
 import { back } from '../ui/nav';
 import { StageView } from '../explainer/StageView';
-import { scene, STILLS, TOTAL } from '../explainer/scenes/g2-math/explain1';
+import * as X1 from '../explainer/scenes/g2-math/explain1';
+import * as X2 from '../explainer/scenes/g2-math/explain2';
 import { g, useProgress } from '../school/book';
 import { Sfx } from '../school/sfx';
 import { Sound } from '../audio/SoundManager';
 import { usePrefersReduced } from '../ui/kit';
 import { BOOK_ID } from '../school/curriculum/g2-math';
 
-const ID = 'شرح1';
+/** each explainer: its scene, the lesson it leads to, its title and the stage's spoken-free description */
+const EXPLAINERS = {
+  'شرح1': { x: X1, next: 'د01', title: 'الشرح الأول', label: 'من مقاعد الطائرة إلى مكعّبات العدّ والبالونات: نعدّ بالعشرات والمئات حتى الألف' },
+  'شرح2': { x: X2, next: 'د12', title: 'الشرح الثاني', label: 'اثنا عشر قلمًا لثلاثة أصدقاء: نوزّعها بالتساوي، ثم القياس والوزن والأيام والأشكال، ولقب فارس الأرقام' },
+} as const;
 type Seg = { id: string; start: number; end: number; words: { w: string; start: number; end: number }[] };
 const url = (f: string) => new URL(`school-data/${BOOK_ID}/audio/${encodeURIComponent(f)}`, document.baseURI).href;
-const still = (t: number) => { let v = 0.01; for (const [from, to] of STILLS) if (t >= from) v = to; return v; };
 
 export function CExplain() {
+  const id = useApp(s => (s.school.stage === 'شرح2' ? 'شرح2' : 'شرح1'));
+  return <Player key={id} ID={id} />;
+}
+
+function Player({ ID }: { ID: keyof typeof EXPLAINERS }) {
+  const X = EXPLAINERS[ID], { scene, STILLS, TOTAL } = X.x;
+  const still = (t: number) => { let v = 0.01; for (const [from, to] of STILLS) if (t >= from) v = to; return v; };
   const p = useProfile();
   const gender = p?.gender ?? 'm';
   const reduced = usePrefersReduced();
   const st = useProgress(s => (p ? s.p[p.id]?.[BOOK_ID]?.[ID] : undefined));
   const seen = !!st?.done;
-  const audio = useMemo(() => { const a = new Audio(url('شرح1.mp3')); a.preload = 'auto'; a.playbackRate = 1; return a; }, []);
+  const audio = useMemo(() => { const a = new Audio(url(`${ID}.mp3`)); a.preload = 'auto'; a.playbackRate = 1; return a; }, []);
   const [segs, setSegs] = useState<Seg[]>([]);
   const [state, setState] = useState<'ready' | 'play' | 'pause' | 'end'>('ready');
   const [t, setT] = useState(0);
@@ -33,7 +44,7 @@ export function CExplain() {
   const voiceOn = Sound.get().voice;
 
   useEffect(() => {
-    fetch(url('شرح1-توقيت.json')).then(r => r.json()).then(j => setSegs(j.segments)).catch(() => {});
+    fetch(url(`${ID}-توقيت.json`)).then(r => r.json()).then(j => setSegs(j.segments)).catch(() => {});
     audio.muted = !voiceOn;
     // resume from the start of the part the child stopped in
     if (st?.pos && !st.done) audio.currentTime = st.pos;
@@ -68,7 +79,7 @@ export function CExplain() {
   const again = () => { audio.currentTime = 0; last.current = 0; play(); };
   const caption = !voiceOn && segNow ? segNow.words.filter(w => w.start <= t).map(w => w.w).join(' ') : '';
   const clock = () => (state === 'end' ? TOTAL : reduced ? still(audio.currentTime) : audio.currentTime);
-  const toLesson = () => { Sfx.play('tap'); useApp.getState().openSchool(BOOK_ID, 'د01', 'clesson'); };
+  const toLesson = () => { Sfx.play('tap'); useApp.getState().openSchool(BOOK_ID, X.next, 'clesson'); };
 
   return (
     <div className="screen cx-screen" dir="rtl">
@@ -76,11 +87,11 @@ export function CExplain() {
         <button className="back-btn cx-back" aria-label="رجوع" onClick={() => { audio.pause(); back('cbook'); }}>
           <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
         </button>
-        <h1 className="cx-title">الشرح الأول</h1>
+        <h1 className="cx-title">{X.title}</h1>
         <div className="cx-bar" aria-hidden><i style={{ width: `${Math.min(100, (t / TOTAL) * 100)}%` }} /></div>
       </header>
       <main className="cx-stage">
-        <StageView scene={scene} clock={clock} label="من مقاعد الطائرة إلى مكعّبات العدّ والبالونات: نعدّ بالعشرات والمئات حتى الألف" />
+        <StageView scene={scene} clock={clock} label={X.label} />
         {state === 'ready' && (
           <button className="cx-start" onClick={play} aria-label={g('{ابدأ|ابدئي} الشرح', gender)}>
             <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>

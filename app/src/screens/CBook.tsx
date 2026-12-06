@@ -80,8 +80,9 @@ export function CBook() {
           }
           const li = s.kind === 'lesson' ? LESSONS.findIndex(l => l.id === s.lesson) : -1;
           const state = li >= 0 ? states[li] : null;
-          const done = s.kind === 'explain' ? explained : !!state && state.level > 0;
-          const next = !done && (s.kind === 'explain' || (li === 0 ? explained : (states[li - 1]?.level ?? 0) > 0));
+          // explainer 2 is next once the first trip is done (it comes before lesson 12, which does not wait for it)
+          const done = s.kind === 'explain' ? !!prog[s.id]?.done : !!state && state.level > 0;
+          const next = !done && (s.kind === 'explain' ? (s.id === 'شرح1' || states.slice(0, 11).every(x => x.level > 0)) : li === 0 ? explained : (states[li - 1]?.level ?? 0) > 0);
           const cls = 'cb-stage' + (done ? ' done' : next && s.built ? ' next' : '') + (s.built ? '' : ' soon') + (s.kind === 'explain' ? ' explain' : '');
           return (
             <button key={s.id} className={cls} onClick={() => open(i)}>

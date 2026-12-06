@@ -1,0 +1,26 @@
+{
+ "id": "د19-م3-ب1",
+ "alignment": {
+  "characters": [
+   "ا",
+   "ل",
+   "س",
+   "ب",
+   "ت"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.24,
+   0.32,
+   0.44,
+   0.56
+  ],
+  "character_end_times_seconds": [
+   0.24,
+   0.32,
+   0.44,
+   0.56,
+   0.96
+  ]
+ }
+}

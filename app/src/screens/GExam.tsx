@@ -15,8 +15,8 @@ import { GFig, figFor, type Fig } from '../school/gfig';
 import { Voice, loadVoiceIndex } from '../school/voice';
 import { Sfx } from '../school/sfx';
 import { g } from '../school/book';
-import { useMastery, recordOf } from '../school/masteryStore';
-import { RULES, examBlueprint, fitExam, pickQuestions, type Grade } from '../school/mastery';
+import { useMastery, recordOf, statesOf } from '../school/masteryStore';
+import { RULES, bookTitle, examBlueprint, fitExam, pickQuestions, type Grade, type Title } from '../school/mastery';
 import { clock } from '../school/masteryStore';
 
 const BOOK = BOOK_ID;
@@ -25,6 +25,10 @@ const START = L('ث-امتحان-بداية', 'نبدأ الامتحان. نقر
 const REVIEW = L('ث-امتحان-راجع', 'اقتربنا كثيرًا! نراجع هذه الدروس، ثم نحاول مرة أخرى.');
 const MISSED = L('ث-امتحان-مراجعة-غلط', 'نراجع الأسئلة التي احتاجت مساعدة.');
 const PASS = '{أكملتَ|أكملتِ} نصف الطريق بعقلٍ حاضر.';
+// the title of the book (2-الدروس-التفاعلية.md: «اللقب»), earned by passing the final exam; never taken back
+const TITLE_NAME = '{فارس الأرقام|فارسة الأرقام}';
+const TITLE_LINE = '{نلتَ|نلتِ} لقب {فارس الأرقام|فارسة الأرقام}! بالحساب الصحيح نبني بلدنا.';
+const DEGREE: Record<Exclude<Title, 'none'>, string> = { bronze: 'برونزي', silver: 'فضي', gold: 'ذهبي' };
 const REST_AFTER = 6;
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const lessonName = (id: string) => LESSON_NAMES[+id.slice(1) - 1] ?? id;
@@ -62,6 +66,7 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
   const [cards, setCards] = useState<CardView[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const answers = useRef<{ q: ExamQ; right: boolean; picked: string }[]>([]);
+  const [title, setTitle] = useState<Title>('none');
   const speak = (ids: (string | null | undefined)[]) => { const l = ids.filter(Boolean) as string[]; return l.length ? Voice.say(BOOK, l, gender) : Promise.resolve(true); };
   const q = phase.k === 'q' ? qs[phase.i] : phase.k === 'missed' ? answers.current.filter(a => !a.right)[phase.j]?.q : null;
 
@@ -100,6 +105,13 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
     if (n >= qs.length) {
       const right = answers.current.filter(a => a.right).length;
       useMastery.getState().examSat(pid, { book: BOOK, trip: trip === 2 ? 'final' : 1, qids: qs.map(x => x.qid), score: right / qs.length });
+      if (trip === 2) {
+        const rec = recordOf(pid);
+        const finals = rec.exams.filter(e => e.book === BOOK && e.trip === 'final').map(e => e.score);
+        const t = bookTitle({ states: statesOf(rec, BOOK, LESSONS), finalBest: finals.length ? Math.max(...finals) : null, sealPassed: !!rec.seal[BOOK]?.passed });
+        useMastery.getState().title(pid, BOOK, t);
+        setTitle(recordOf(pid).titles[BOOK] ?? 'none');
+      }
       setPhase({ k: 'result' }); return;
     }
     setPhase(n === REST_AFTER ? { k: 'rest' } : { k: 'q', i: n });
@@ -114,7 +126,8 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
   // in the exam only the layouts of the book (columns, two numbers to compare, a sequence): no counting aids, no filler
   const qf: Fig | null = q ? figFor(q.q.text, blank) : null;
   const fig = qf && (qf.k === 'column' || qf.k === 'compare' || qf.k === 'seq') ? qf : null;
-  const title = trip === 2 ? 'الامتحان الأخير' : 'الامتحان الأول';
+  const head = trip === 2 ? 'الامتحان الأخير' : 'الامتحان الأول';
+  const titled = phase.k === 'result' && pass && trip === 2; // the degree shows once the lessons give one
   const num = phase.k === 'q' ? phase.i + 1 : phase.k === 'rest' ? REST_AFTER : total;
 
   return (
@@ -123,11 +136,11 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
         <button className="cl-exit" aria-label="خروج من الامتحان" onClick={() => { Voice.stop(); back('cbook'); }}>
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
-        <h1 className="cx-title">{title}</h1>
+        <h1 className="cx-title">{head}</h1>
         {(phase.k === 'q' || phase.k === 'rest') && <span className="cx-bar" aria-label={`السؤال ${AR(num)} من ${AR(total)}`}><i style={{ width: `${(num / total) * 100}%` }} /></span>}
       </header>
       <main className="cl-stage">
-        {(phase.k === 'q' || phase.k === 'missed') && fig && <GFig fig={phase.k === 'missed' ? { ...fig, answer: q!.cards.find(c => c.right)?.text } : fig} label={title} />}
+        {(phase.k === 'q' || phase.k === 'missed') && fig && <GFig fig={phase.k === 'missed' ? { ...fig, answer: q!.cards.find(c => c.right)?.text } : fig} label={head} />}
         {(phase.k === 'q' || phase.k === 'missed') && !fig && <p className="ge-num">{phase.k === 'q' ? AR(phase.i + 1) : '✓'}</p>}
         {phase.k !== 'q' && phase.k !== 'missed' && (
           <motion.div className="cl-done" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}>
@@ -135,7 +148,11 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
             {phase.k === 'rest' && <><div className="cl-done-mark">{AR(REST_AFTER)} / {AR(total)}</div><p className="cl-done-line">{g('استراحة قصيرة. {تنفّس|تنفّسي} ثم نكمل.', gender)}</p></>}
             {phase.k === 'result' && <>
               <div className="cl-done-mark">{AR(right)} / {AR(total)}</div>
-              <p className="cl-done-line">{pass ? g(PASS, gender) : g(REVIEW.text, gender)}</p>
+              {titled && <motion.div className="ge-title" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
+                <span className="ge-title-name">{g(TITLE_NAME, gender)}</span>
+                {title !== 'none' && <span className={'ge-title-degree ' + title}>{DEGREE[title]}</span>}
+              </motion.div>}
+              <p className="cl-done-line">{titled ? g(TITLE_LINE, gender) : pass ? g(PASS, gender) : g(REVIEW.text, gender)}</p>
               {toReview.length > 0 && <p className="cl-done-learned">{'نراجع: ' + toReview.map(lessonName).join('، ')}</p>}
             </>}
           </motion.div>

@@ -1,0 +1,23 @@
+{
+ "id": "د17-تحد-س4-ب3",
+ "alignment": {
+  "characters": [
+   "و",
+   "ا",
+   "ح",
+   "د"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.24,
+   0.32,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.24,
+   0.32,
+   0.48,
+   0.96
+  ]
+ }
+}

@@ -2,6 +2,7 @@
 //   <Say>   a line of text with its «اسمع تاني» button (only when the line has a voice in the index)
 //   <Cards> answer cards: in grade 2 the first touch reads the card aloud and selects it; a second touch (or «تأكيد») answers
 import { g } from './book';
+import { cardPic } from './gfig';
 import { Voice, hasVoice, useSpeaking } from './voice';
 
 export type Line = { id: string | null; text: string };
@@ -39,7 +40,7 @@ export function Cards({ book, cards, gender, selected, onSelect, onAnswer, numer
             onSelect(c.key);
             if (c.id) void Voice.say(book, c.id, gender);
           }}>
-          {g(c.text, gender)}
+          {cardPic(c.text) ? <>{cardPic(c.text)}<span className="sr-only">{c.text}</span></> : g(c.text, gender)}
         </button>
       ))}
     </div>

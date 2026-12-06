@@ -29,10 +29,12 @@ const PH = {
   puzzle: L('ث-رجوع-لغز', 'نعود إلى السؤال الأول. ما الجواب الآن؟'), end: L('ث-انتهى-درس', 'انتهى الدرس.'),
 };
 const INSTR: Record<string, string> = { 'ث-نعد-معا': 'نعدّ معًا.', 'ث-اكتشف-لمس': 'نلمس الجزء المضيء.', 'ث-سحب': 'نسحب البطاقة إلى مكانها.',
-  'ث-مثال': 'نتابع المثال خطوة خطوة.', 'ث-رتب': 'نرتّب البطاقات بالترتيب الصحيح.', 'ث-دورنا': 'الآن دورنا. نحلّ الخطوة التالية.', 'ث-أكمل': 'نكمل الجملة بالبطاقة المناسبة.' };
-const instrLine = (id: string | null) => (id ? L(id, INSTR[id] ?? '') : null);
-// «نسحب البطاقة» only where a card is placed; where the child touches the picture the touch line is said instead
-const instrFor = (id: string | null, part: Part) => (id === 'ث-سحب' && (part.k === 'taps' || part.k === 'count') ? 'ث-اكتشف-لمس' : id);
+  'ث-مثال': 'نتابع المثال خطوة خطوة.', 'ث-رتب': 'نرتّب البطاقات بالترتيب الصحيح.', 'ث-دورنا': 'الآن دورنا. نحلّ الخطوة التالية.', 'ث-أكمل': 'نكمل الجملة بالبطاقة المناسبة.',
+  'ث-وصل': 'نختار بطاقة، ثمّ البطاقة الّتي تناسبها.', 'ث-صنف': 'نضع كلّ بطاقةٍ في مجموعتها.', 'ث-اكتشف-تتبع': 'نمرّر الإصبع على الأجزاء المضيئة بالتّرتيب.' };
+const instrLine = (id: string | null) => (id ? L(id, INSTR[id] ?? (id === 'ث-اختر' ? 'نختار الإجابة الصحيحة.' : '')) : null);
+// «نسحب البطاقة» / «نمرّر الإصبع» only where the child drags; where the picture is touched the touch line is said instead
+const instrFor = (id: string | null, part: Part) => (id === 'ث-سحب' || id === 'ث-اكتشف-تتبع') && (part.k === 'taps' || part.k === 'count') ? 'ث-اكتشف-لمس'
+  : id === 'ث-سحب' && part.k === 'choose' ? 'ث-اختر' : id;
 const STAGE_PH = ['ث-مرحلة-توقع', 'ث-مرحلة-اكتشف', 'ث-مرحلة-جرب', 'ث-مرحلة-تحد', 'ث-مرحلة-تذكر'];
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -91,7 +93,7 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
   const go = (ph: Phase) => { Voice.stop(); onTapRef.current = () => {}; pickRef.current = () => {}; setChips(null); setAction(null); setCards([]); setSel(null); setPhase(ph); };
   const next = (label = 'التالي', ph: Phase) => setAction({ label, go: () => go(ph) });
   // a question's picture; with nothing to draw the stage shows the lesson's mark, quiet (no filler pictures)
-  const qFig = (q: GQ | { q: Line; cards: GCard[] }): Fig => figFor(q.q.text, D.scene, undefined, D.noun) ?? { k: 'mark', text: D.mark };
+  const qFig = (q: GQ | { q: Line; cards: GCard[] }): Fig => D.ask?.(q.q.text) ?? figFor(q.q.text, D.scene, undefined, D.noun) ?? { k: 'mark', text: D.mark };
   const rightOf = (cs: GCard[]) => cs.find(c => c.right)?.text ?? '';
   const afterTry = (i: number): Phase => (i + 1 < D.tryParts.length ? { k: 'try', i: i + 1 } : { k: 'challenge', i: 0 });
 
@@ -170,6 +172,17 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
         runPicks(ds.map((want, i) => ({ want, pool: ds, fig: v => ({ k: 'place', number: num, digits: [0, 1, 2].map(j => (v[j] && v[j] !== '§' ? v[j] : null)), focus: i }) })), done, base);
         return;
       }
+      case 'words': {
+        // put named cards in order (days, months): the next one is chosen from three of those left
+        runPicks(part.items.map((want, j) => ({ want, pool: part.items.slice(j),
+          fig: v => ({ k: 'strip', items: part.items.map((_, i) => (v[i] && v[i] !== '§' ? v[i] : null)), focus: j, lit: v[v.length - 1] === '§' ? part.items.map((_, i) => i) : [] }) })), done, base);
+        return;
+      }
+      case 'sort': {
+        // each picture to its basket: the right basket and up to two others
+        runPicks(part.items.map(it => ({ want: it.want, pool: part.bins, fig: () => it.fig })), done, base);
+        return;
+      }
       case 'table': {
         const rows = Array.from({ length: 10 }, (_, i) => part.n * (i + 1));
         runPicks(part.blanks.map((b, j) => ({ want: AR(rows[b]), pool: rows.map(AR),
@@ -236,7 +249,7 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
         }
         case 'missing': {
           const m = L0.recall.missing;
-          setFig(figFor(m.q.text, { k: 'eq', text: m.q.text.replace(/_{2,}/, '□') }) ?? { k: 'mark', text: D.mark });
+          setFig(D.ask?.(m.q.text) ?? figFor(m.q.text, { k: 'eq', text: m.q.text.replace(/_{2,}/, '□') }) ?? { k: 'mark', text: D.mark });
           show([PH.missing, m.q], asCards(m.cards, 'k'));
           await say([PH.missing.id, m.q.id]); break;
         }
