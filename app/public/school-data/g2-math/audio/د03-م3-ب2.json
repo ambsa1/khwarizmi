@@ -1,0 +1,26 @@
+{
+ "id": "د03-م3-ب2",
+ "alignment": {
+  "characters": [
+   "أ",
+   "ر",
+   "ب",
+   "ع",
+   "ة"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.16,
+   0.24,
+   0.32,
+   0.44
+  ],
+  "character_end_times_seconds": [
+   0.16,
+   0.24,
+   0.32,
+   0.44,
+   0.8
+  ]
+ }
+}

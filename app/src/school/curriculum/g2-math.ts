@@ -14,11 +14,17 @@ export const LESSON_NAMES = ['العشرات حتى ١٠٠', 'المئات حت�
   'الخط المستقيم والمنحني', 'المضلعات'];
 export const LESSONS: BookLesson[] = LESSON_NAMES.map((_, i) => ({ id: `د${String(i + 1).padStart(2, '0')}`, trip: i < 11 ? 1 : 2, key: true }));
 
-export type PathStage = { id: string; kind: 'explain' | 'lesson'; name: string; built: boolean; lesson?: string };
-/** the path of the book: the first explainer opens the book, then the lessons (only what is built can be opened) */
+export type PathStage = { id: string; kind: 'explain' | 'lesson' | 'exam'; name: string; built: boolean; lesson?: string; trip?: 1 | 2 };
+/** lessons built so far (د01 by hand, the rest from data: lessons.json + g2-design.ts) */
+export const BUILT = new Set(['د01', 'د02', 'د03', 'د04', 'د05', 'د06', 'د07', 'د08', 'د09', 'د10', 'د11']);
+const lessonStage = (i: number): PathStage => ({ id: LESSONS[i].id, kind: 'lesson', name: LESSON_NAMES[i], built: BUILT.has(LESSONS[i].id), lesson: LESSONS[i].id });
+/** the path of the book: explainer 1, trip 1 (د01–د11), the first exam, explainer 2, trip 2, the final exam */
 export const PATH: PathStage[] = [
   { id: 'شرح1', kind: 'explain', name: 'الشرح الأول', built: true },
-  ...LESSONS.map((l, i) => ({ id: l.id, kind: 'lesson' as const, name: LESSON_NAMES[i], built: l.id === 'د01', lesson: l.id })),
+  ...LESSONS.slice(0, 11).map((_, i) => lessonStage(i)),
+  { id: 'امتحان1', kind: 'exam', name: 'الامتحان الأول', built: true, trip: 1 },
+  ...LESSONS.slice(11).map((_, i) => lessonStage(i + 11)),
+  { id: 'امتحان2', kind: 'exam', name: 'الامتحان الأخير', built: false, trip: 2 },
 ];
 
 // ------------------------------------------------------------------ د01 · العشرات حتى ١٠٠

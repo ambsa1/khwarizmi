@@ -18,11 +18,13 @@ import { g } from '../school/book';
 import { useMastery } from '../school/masteryStore';
 import type { Ctx } from '../school/mastery';
 import { usePrefersReduced } from '../ui/kit';
+import { GLesson } from './GLesson';
+import { GExam } from './GExam';
 
 const BOOK = BOOK_ID, LESSON = D01.id;
 // the stage names are imperatives: boy and girl forms
 const STAGES = ['{توقّع|توقّعي}', '{اكتشف|اكتشفي}', '{جرّب|جرّبي}', '{تحدَّ|تحدَّي}', '{تذكّر|تذكّري}'];
-const SFX = ['tap', 'card-touch', 'card-drop', 'snap', 'correct', 'wrong', 'hint', 'stage-done', 'lesson-done', 'soft-pop', 'kalimba-pluck', 'term-thock', 'cheer-under'];
+const SFX = ['correct', 'lesson-done'];   // the only sounds: a right answer and the end (owner decision 2026-12-06)
 const L = (id: string | null, text: string): Line => ({ id, text });
 const PH = { predict: L('ث-توقع', 'قبل أن نكتشف… ما رأيكم؟ نختار جوابًا.'), count: L('ث-نعد-معا', 'نعدّ معًا.'), touch: L('ث-اكتشف-لمس', 'نلمس الجزء المضيء.'),
   drag: L('ث-سحب', 'نسحب البطاقة إلى مكانها.'), order: L('ث-رتب', 'نرتّب البطاقات بالترتيب الصحيح.'), example: L('ث-مثال', 'نتابع المثال خطوة خطوة.'),
@@ -42,7 +44,15 @@ type Phase =
 const stageOf = (p: Phase) => (p.k === 'predict' ? 0 : ['me', 'together', 'you', 'board'].includes(p.k) ? 1 : ['demo', 'order'].includes(p.k) ? 2
   : ['challenge', 'extra-offer', 'extra', 'mastery'].includes(p.k) ? 3 : 4);
 
+/** the lesson screen of the book: د01 is hand-built here, every later lesson runs from data (GLesson), the exams in GExam */
 export function CLesson() {
+  const stage = useApp(s => s.school.stage);
+  if (stage?.startsWith('امتحان')) return <GExam />;
+  if (stage && stage !== 'د01') return <GLesson />;
+  return <CLesson01 />;
+}
+
+function CLesson01() {
   const p = useProfile();
   const [ready, setReady] = useState(false);
   useEffect(() => { void Sfx.preload(SFX); loadVoiceIndex(BOOK).then(() => setReady(true)); return () => Voice.stop(); }, []);
@@ -58,7 +68,6 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
     const first = !answered.current.has(qid); answered.current.add(qid);
     useMastery.getState().answer(pid, { book: BOOK, lesson: LESSON, qid, correct, firstTry: first, ctx });
   };
-  const [count, setCount] = useState(0);         // sacks opened in «you do»
   const [boardDone, setBoardDone] = useState(false);
   const stage = useMemo(() => createD01Stage(i => onSackRef.current(i), done => setBoardDone(done)), []);
   const { ctl } = stage;
@@ -92,26 +101,26 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
           show([D01.predict.q], asCards(D01.predict.cards, 'p'));
           await say([STAGE_PH[0], PH.predict.id, D01.predict.q.id]); break;
         case 'me':
-          ctl.mode('discover'); Sfx.play('stage-done');
+          ctl.mode('discover');
           show([PH.count]);
           await say([STAGE_PH[1], PH.count.id], 300); if (!live) return;
-          ctl.open(0); Sfx.play('kalimba-pluck');
+          ctl.open(0);
           await wait(2900); if (!live) return;
           ctl.sym(AR(10), COL.tenText); show([D01.discover.me]);
           await Voice.say(BOOK, D01.discover.me.id!, gender); if (!live) return;
           await wait(500); go({ k: 'together' }); break;
         case 'together':
           ctl.setTappable([1]); show([PH.touch]);
-          onSackRef.current = async i => { if (i !== 1) return; ctl.setTappable([]); ctl.open(1); Sfx.play('snap'); ctl.sym(AR(20), COL.tenText);
+          onSackRef.current = async i => { if (i !== 1) return; ctl.setTappable([]); ctl.open(1); ctl.sym(AR(20), COL.tenText);
             show([D01.discover.together]); await Voice.say(BOOK, D01.discover.together.id!, gender); if (live) go({ k: 'you' }); };
           await say([PH.touch.id]); break;
         case 'you': {
           let n = 2; const left = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
-          ctl.setTappable([...left]); show([D01.discover.you]); setCount(2);
+          ctl.setTappable([...left]); show([D01.discover.you]);
           onSackRef.current = async i => {
-            if (!left.has(i)) return; left.delete(i); ctl.setTappable([...left]); ctl.open(i); n++; setCount(n);
-            Sfx.play('snap'); ctl.sym(AR(n * 10), COL.tenText); void Voice.say(BOOK, D01.countId(n * 10), gender);
-            if (n === 10) { await wait(1300); Sfx.play('term-thock'); show([D01.discover.card1]); await Voice.say(BOOK, D01.discover.card1.id!, gender);
+            if (!left.has(i)) return; left.delete(i); ctl.setTappable([...left]); ctl.open(i); n++;
+            ctl.sym(AR(n * 10), COL.tenText); void Voice.say(BOOK, D01.countId(n * 10), gender);
+            if (n === 10) { await wait(1300); show([D01.discover.card1]); await Voice.say(BOOK, D01.discover.card1.id!, gender);
               if (live) show([D01.discover.card1], [], { label: 'التالي', go: () => go({ k: 'board' }) }); }
           };
           await say([D01.discover.you.id]); break;
@@ -120,9 +129,9 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
           ctl.mode('board'); show([PH.drag]); setBoardDone(false);
           await say([PH.drag.id]); break;
         case 'demo':
-          ctl.mode('shelf'); Sfx.play('stage-done'); show([PH.example]);
+          ctl.mode('shelf'); show([PH.example]);
           await say([STAGE_PH[2], PH.order.id, PH.example.id], 300); if (!live) return;
-          for (const [slot, v] of [[0, 10], [1, 20]] as const) { await wait(900); if (!live) return; ctl.shelfPut(slot, v); Sfx.play('card-drop'); }
+          for (const [slot, v] of [[0, 10], [1, 20]] as const) { await wait(900); if (!live) return; ctl.shelfPut(slot, v); }
           await wait(700); if (live) go({ k: 'order', dir: 'asc' }); break;
         case 'order': {
           if (phase.dir === 'desc') { ctl.shelfClear(); }
@@ -132,7 +141,6 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
         case 'challenge': {
           const q = D01.challenge[phase.i]; wrongs.current = 0;
           ctl.mode(q.figure);
-          if (phase.i === 0) Sfx.play('stage-done');
           show([q.q], asCards(q.cards, 'c'));
           const instr = q.form.startsWith('أكمل') ? PH.complete.id : PH.choose.id;
           await say(phase.i === 0 ? [STAGE_PH[3], instr, q.q.id] : [instr, q.q.id]); break;
@@ -148,15 +156,16 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
           await say(phase.j === 0 && phase.tries === 0 ? [PH.mastery.id, q.q.id] : [q.q.id]); break;
         }
         case 'core':
-          ctl.mode('shelf'); ctl.model.nextSlot = -1; Sfx.play('stage-done');
+          ctl.mode('blank'); ctl.sym(AR(100), COL.tenText);
           show([D01.recall.core.q], asCards(D01.recall.core.cards, 'r'));
           await say([STAGE_PH[4], D01.recall.core.q.id]); break;
         case 'missing':
+          ctl.mode('tens-seq'); ctl.seq(['٤٠', '٥٠', '؟', '٧٠'], 2, '٦٠');
           show([PH.missing, D01.recall.missing.q], asCards(D01.recall.missing.cards, 'k'));
           await say([PH.missing.id, D01.recall.missing.q.id]); break;
         case 'puzzle':
           ctl.mode('recall'); ctl.sym(AR(100), COL.tenText);
-          show([D01.predict.q, D01.predict.solution], D01.predict.cards.map((c, i) => ({ key: 'p' + i, text: c.text, id: c.id, state: c.right ? 'right' : 'off' })));
+          show([D01.predict.solution], D01.predict.cards.map((c, i) => ({ key: 'p' + i, text: c.text, id: c.id, state: c.right ? 'right' : 'off' })));
           await say([PH.puzzle.id, D01.predict.solution.id]); if (!live) return;
           setAction({ label: 'التالي', go: () => go({ k: 'family' }) }); break;
         case 'family':
@@ -176,7 +185,7 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
   // board finished: 4 tens and 2 ones become ٤٢
   useEffect(() => {
     if (phase.k !== 'board' || !boardDone) return;
-    (async () => { Sfx.play('term-thock'); ctl.sym(AR(42), COL.ink); show([D01.discover.card2]); await Voice.say(BOOK, D01.discover.card2.id!, gender);
+    (async () => { ctl.sym(AR(42), COL.ink); show([D01.discover.card2]); await Voice.say(BOOK, D01.discover.card2.id!, gender);
       setAction({ label: 'التالي', go: () => go({ k: 'demo' }) }); })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardDone]);
@@ -203,13 +212,12 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
     const slot = m.shelf.findIndex(x => x == null), right = seq[slot] === v;
     rec('د01-جرب-ترتيب', right, 'lesson');
     if (!right) {
-      Sfx.play('wrong');
       const why = slot === 0 ? (phase.dir === 'asc' ? 'نبدأ بالأصغر.' : 'نبدأ بالأكبر.')
         : phase.dir === 'asc' ? `بعد ${AR(seq[slot - 1])} نزيد عشرة.` : `بعد ${AR(seq[slot - 1])} ننقص عشرة.`;
       setOrderMiss(ms => [...ms, v]); if (orderMiss.length >= 1) ctl.hint();
       setLines([phase.dir === 'asc' ? PH.turn : PH.order, L(null, 'ليس كذلك. ' + why)]); return;
     }
-    Sfx.play('card-drop'); ctl.shelfPut(slot, v); setLines([phase.dir === 'asc' ? PH.turn : PH.order]); setSel(null); setCards(c => [...c]); setTick(n => n + 1);
+    ctl.shelfPut(slot, v); setLines([phase.dir === 'asc' ? PH.turn : PH.order]); setSel(null); setCards(c => [...c]); setTick(n => n + 1);
     if (slot === 9) {
       await wait(500);
       if (phase.dir === 'asc') { Sfx.play('correct'); setLines([D01.tryResult]); await Voice.say(BOOK, D01.tryResult.id!, gender);
@@ -228,7 +236,7 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
     const idx = +key.slice(1);
     // predictions are never judged
     if (phase.k === 'predict') {
-      const c = cards.find(x => x.key === key)!; setPrediction(c.text); Sfx.play('snap');
+      const c = cards.find(x => x.key === key)!; setPrediction(c.text);
       setCards(cs => cs.map(x => ({ ...x, state: x.key === key ? 'glow' : 'off' })));
       await say([PH.count.id], 200); go({ k: 'me' }); return;
     }
@@ -241,19 +249,18 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
       const q = D01.challenge[phase.list[phase.j]]; rec(q.qid, !!card.right, 'mastery');
       if (card.right) { Sfx.play('correct'); setCards(cs => cs.map(x => ({ ...x, state: x.key === key ? 'right' : 'off' }))); setLines([q.explain]); ctl.solved();
         await Voice.say(BOOK, q.explain.id!, gender); nextMastery(phase); return; }
-      Sfx.play('wrong');
       if (phase.tries >= 1) {   // failed twice: a short review of the idea, then the lesson goes on (it returns in «مراجعة اليوم»)
         setCards(cs => cs.map(x => ({ ...x, state: pool.find(c => c.text === x.text)?.right ? 'right' : 'off' }))); setLines([PH.answer, q.explain]);
         await Voice.say(BOOK, [PH.answer.id!, q.explain.id!], gender); nextMastery(phase); return;
       }
-      setLines([card.reply ?? PH.again, q.hint]); ctl.hint(); Sfx.play('hint'); await Voice.say(BOOK, [(card.reply ?? PH.again).id!, q.hint.id!], gender);
+      setLines([card.reply ?? PH.again, q.hint]); ctl.hint(); await Voice.say(BOOK, [(card.reply ?? PH.again).id!, q.hint.id!], gender);
       setAction({ label: 'نحاول مرة أخرى', go: () => go({ ...phase, tries: phase.tries + 1 }) }); return;
     }
     // extra challenge and recall: right -> next; not right -> show the right answer and why (light ladder: retrieval, not a test)
     const qid = phase.k === 'extra' ? D01.extra.qid : phase.k === 'core' ? D01.recall.core.qid : D01.recall.missing.qid;
     rec(qid, !!card.right, phase.k === 'extra' ? 'extra' : 'lesson');
-    setCards(cs => cs.map(x => ({ ...x, state: pool.find(c => c.text === x.text)?.right ? 'right' : x.key === key ? 'faded' : 'off' })));
-    Sfx.play(card.right ? 'correct' : 'wrong');
+    setCards(cs => cs.map(x => ({ ...x, state: pool.find(c => c.text === x.text)?.right ? 'right' : x.key === key ? 'faded' : 'off' }))); ctl.solved();
+    if (card.right) Sfx.play('correct');
     const after = phase.k === 'extra' ? { k: 'core' } as Phase : phase.k === 'core' ? { k: 'missing' } as Phase : { k: 'puzzle' } as Phase;
     if (phase.k === 'extra') { setLines([D01.extra.q, D01.extra.explain]); await Voice.say(BOOK, D01.extra.explain.id!, gender); }
     else if (!card.right) { setLines([lines[lines.length - 1], PH.answer]); await Voice.say(BOOK, PH.answer.id!, gender); }
@@ -272,11 +279,11 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
         : { k: 'mastery', list: [...needMastery.current], j: 0, tries: 0 };
       setAction({ label: 'التالي', go: () => go(nx) }); return;
     }
-    Sfx.play('wrong'); wrongs.current++; firstTryAll.current = false;
+    wrongs.current++; firstTryAll.current = false;
     if (wrongs.current === 1) {
       // first wrong: the reply for THIS card says why, a visual hint lights the right part, the card fades
       setCards(cs => cs.map(x => (x.key === key ? { ...x, state: 'faded' } : x))); setSel(null);
-      ctl.hint(); Sfx.play('hint'); setLines([q.q, card.reply ?? PH.again, q.hint]);
+      ctl.hint(); setLines([q.q, card.reply ?? PH.again, q.hint]);
       await Voice.say(BOOK, [card.reply?.id ?? PH.again.id!, q.hint.id!], gender); return;
     }
     if (!easier) {
@@ -302,7 +309,7 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
   return (
     <div className="screen cl-screen" dir="rtl">
       <header className="cl-top">
-        <button className="cl-exit" aria-label="خروج من الدرس" onClick={() => { Sfx.play('tap'); setConfirmExit(true); }}>
+        <button className="cl-exit" aria-label="خروج من الدرس" onClick={() => { setConfirmExit(true); }}>
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
         <ol className="cl-stages" aria-label="مراحل الدرس">
@@ -320,7 +327,6 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
         )}
       </main>
       <section className="cl-panel" aria-live="polite">
-        {phase.k === 'you' && <p className="cl-counter" aria-label="عدد الأكياس">{AR(count * 10)}</p>}
         {prediction && phase.k === 'puzzle' && <p className="cl-note">{g('{توقّعتَ|توقّعتِ}: ', gender)}{prediction}</p>}
         {lines.map((l, i) => <Say key={i + (l.id ?? l.text)} book={BOOK} line={l} gender={gender} kind={i === lines.length - 1 && lines.length > 1 && cards.length === 0 ? 'big' : 'q'} />)}
         {showCards.length > 0 && (
@@ -336,7 +342,7 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
       </section>
       <footer className="cl-action">
         {sel && phase.k !== 'order' ? <button className="cbtn" onClick={() => void judge(sel)}>تأكيد</button>
-          : action ? <button className="cbtn" onClick={() => { Sfx.play('tap'); action.go(); }}>{action.label}</button>
+          : action ? <button className="cbtn" onClick={() => { action.go(); }}>{action.label}</button>
           : phase.k === 'extra-offer' ? <button className="cbtn" onClick={() => go({ k: 'core' })}>التالي</button>
           : <span className="cl-wait" aria-hidden />}
       </footer>

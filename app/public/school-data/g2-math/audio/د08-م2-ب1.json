@@ -1,0 +1,23 @@
+{
+ "id": "د08-م2-ب1",
+ "alignment": {
+  "characters": [
+   "خ",
+   "م",
+   "س",
+   "ة"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.32,
+   0.4,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.32,
+   0.4,
+   0.48,
+   0.88
+  ]
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "id": "امتحان-س034-ب1",
+ "alignment": {
+  "characters": [
+   "ا",
+   "ل",
+   "م",
+   "ت",
+   "ر"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.267,
+   0.333,
+   0.4,
+   0.56
+  ],
+  "character_end_times_seconds": [
+   0.267,
+   0.333,
+   0.4,
+   0.56,
+   0.96
+  ]
+ }
+}

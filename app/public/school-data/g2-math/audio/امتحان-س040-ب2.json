@@ -1,0 +1,26 @@
+{
+ "id": "امتحان-س040-ب2",
+ "alignment": {
+  "characters": [
+   "أ",
+   "غ",
+   "س",
+   "ط",
+   "س"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.16,
+   0.24,
+   0.36,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.16,
+   0.24,
+   0.36,
+   0.48,
+   1.04
+  ]
+ }
+}

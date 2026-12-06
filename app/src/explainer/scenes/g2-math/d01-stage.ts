@@ -1,5 +1,5 @@
 // الصف الثاني · الرياضيات · د01 «العشرات حتى ١٠٠»: the lesson's stage, on the shared core (regions, camera, 16px floor).
-// World: the date shop. A sack holds exactly ten dates; touched, its dates come out and become a column of ten dots
+// World: the date shop. A tied sack holds exactly ten dates; touched, its dates come out and become a column of ten dots
 // (concrete -> picture), the column is a «ten»; the tens/ones board turns columns and dots into digits (picture -> symbol).
 // Book-wide fixed colours of the place-value counter (2-الدروس-التفاعلية.md: «العدّاد بتلاتة أعمدة بألوان ثابتة»):
 //   آحاد orange · عشرات teal · مئات purple (from د02). The sack and the dates are the concrete world (neutral browns).
@@ -13,7 +13,7 @@ export const COL = {
   one: '#E07A2E', oneText: '#A64E0F', oneSoft: '#FBE0C8',
   glow: '#FFC24A',
 };
-export type Mode = 'predict' | 'discover' | 'board' | 'shelf' | 'bags10' | 'tens-ones' | 'number-line' | 'tens-seq' | 'recall';
+export type Mode = 'predict' | 'discover' | 'board' | 'shelf' | 'bags10' | 'tens-ones' | 'number-line' | 'tens-seq' | 'recall' | 'blank';
 type Item = { kind: 'col' | 'dot'; place: 'tray' | 'tens' | 'ones'; at: number; from: { x: number; y: number }; slot: number };
 export type Model = {
   mode: Mode; modeAt: number;
@@ -23,22 +23,26 @@ export type Model = {
   items: Item[]; selected: number; boardDone: number;
   shelf: (number | null)[]; shelfAt: number[]; nextSlot: number;
   hintAt: number; solvedAt: number; seqAnswer: number;
+  seq: { labels: string[]; answer: number; text: string; arrow: boolean };   // the row of labelled sacks (tens-seq)
   sym: { text: string; color: string; at: number } | null;
 };
 const N = NaN;
+const SEQ_Q4 = { labels: ['١٠', '٢٠', '٣٠', '؟'], answer: 3, text: '٤٠', arrow: true };
 export const blankModel = (): Model => ({
   mode: 'predict', modeAt: 0, opened: Array(10).fill(N), tappable: [], label1: N,
   items: [], selected: -1, boardDone: N, shelf: Array(10).fill(null), shelfAt: Array(10).fill(N), nextSlot: -1,
-  hintAt: N, solvedAt: N, seqAnswer: N, sym: null,
+  hintAt: N, solvedAt: N, seqAnswer: N, sym: null, seq: SEQ_Q4,
 });
 
 // ---- geometry: two shelves of five sacks (the same in portrait and landscape: a compact block)
 const SX = [860, 680, 500, 320, 140], SY = [210, 470];
 const sackPos = (i: number) => ({ x: SX[i % 5], y: SY[Math.floor(i / 5)] });
 const DOT_R = 9, DOT_STEP = 21;
+// the real drawings (public/art/school/g2-math, CC0 from Openclipart, see credits.json): a tied sack and one date
+const ART = (f: string) => new URL('art/school/g2-math/' + f, document.baseURI).href;
+const SACK_W = 150, SACK_H = SACK_W * 420 / 313, DATE_W = 36, DATE_H = DATE_W * 83 / 140;
+const MOUTH = (i: number) => { const p = sackPos(i); return { x: p.x, y: p.y + 92 - SACK_H + 70 }; };   // where the tie is
 /** position of date k of sack i when it peeks from the sack mouth (3-4-3) and when it stands in the ten-column */
-const peek = (i: number, k: number) => { const p = sackPos(i), row = k < 3 ? 0 : k < 7 ? 1 : 2, idx = k < 3 ? k : k < 7 ? k - 3 : k - 7, n = row === 1 ? 4 : 3;
-  return { x: p.x + (idx - (n - 1) / 2) * 26, y: p.y - 78 + row * 15 }; };
 const colPos = (cx: number, cy: number, k: number) => ({ x: cx, y: cy + 95 - k * DOT_STEP });
 // board: tens on the left, ones on the right (as the digits of ٤٢ are written); the tray below
 const ZONE = { tens: { x: 40, y: 40, w: 520, h: 400 }, ones: { x: 590, y: 40, w: 370, h: 400 } };
@@ -67,13 +71,15 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
       const sacks = Array.from({ length: 10 }, (_, i) => {
         const p = sackPos(i), g = el('g', {}, a.hero);
         const glow = el('ellipse', { cx: p.x, cy: p.y + 10, rx: 92, ry: 104, fill: COL.glow, opacity: 0 }, g);
-        const body = el('path', { d: `M${p.x - 62} ${p.y - 62} Q${p.x - 80} ${p.y + 40} ${p.x - 58} ${p.y + 90} H${p.x + 58} Q${p.x + 80} ${p.y + 40} ${p.x + 62} ${p.y - 62} Q${p.x} ${p.y - 40} ${p.x - 62} ${p.y - 62} Z`, fill: COL.sack, stroke: COL.sackEdge, 'stroke-width': 5, 'stroke-linejoin': 'round' }, g);
-        el('path', { d: `M${p.x - 40} ${p.y + 10} Q${p.x} ${p.y + 22} ${p.x + 40} ${p.y + 10}`, fill: 'none', stroke: COL.sackShade, 'stroke-width': 5, 'stroke-linecap': 'round' }, g);
+        const body = el('image', { href: ART('sack.webp'), x: p.x - SACK_W / 2, y: p.y + 92 - SACK_H, width: SACK_W, height: SACK_H }, g);
         const hit = el('rect', { x: p.x - 90, y: p.y - 115, width: 180, height: 215, fill: 'transparent', style: 'cursor:pointer' }, g);
         hit.addEventListener('click', () => onSack(i));
         return { g, glow, body, hit };
       });
-      const dates = Array.from({ length: 10 }, (_, i) => Array.from({ length: 10 }, (_, k) => { const q = peek(i, k); return el('ellipse', { cx: q.x, cy: q.y, rx: 12, ry: 8, fill: COL.date }, a.hero); }));
+      // each date: the drawing while it is a date, a teal dot once it stands in the ten-column (concrete -> picture)
+      const dates = Array.from({ length: 10 }, () => Array.from({ length: 10 }, () => { const g = el('g', {}, a.hero);
+        const img = el('image', { href: ART('date.webp'), x: -DATE_W / 2, y: -DATE_H / 2, width: DATE_W, height: DATE_H }, g);
+        const dot = el('circle', { cx: 0, cy: 0, r: DOT_R, fill: COL.ten }, g); return { g, img, dot }; }));
       const label1 = el('g', {}, a.hero);
       el('rect', { x: -44, y: -28, width: 88, height: 56, rx: 18, fill: COL.white, stroke: COL.ten, 'stroke-width': 4 }, label1);
       ann(txt(AR(10), 0, 2, 36, COL.tenText, label1));
@@ -137,7 +143,7 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
         const box = el('rect', { x: p.x - 70, y: p.y - 80, width: 140, height: 170, rx: 20, fill: 'none', stroke: COL.sackEdge, 'stroke-width': 4, 'stroke-dasharray': '10 10' }, g);
         const fill = el('g', {}, g);
         el('rect', { x: p.x - 70, y: p.y - 80, width: 140, height: 170, rx: 20, fill: COL.white, stroke: COL.ten, 'stroke-width': 4 }, fill);
-        const num = ann(txt('', p.x, p.y + 52, 46, COL.tenText, fill));
+        const num = ann(txt('', p.x, p.y + 30, 64, COL.tenText, fill));
         const mini = el('g', {}, fill);
         return { g, box, fill, num, mini, p };
       });
@@ -146,23 +152,28 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
       const lineG = el('g', {}, a.hero);
       el('line', { x1: 80, y1: 330, x2: 920, y2: 330, stroke: COL.ink, 'stroke-width': 6, 'stroke-linecap': 'round' }, lineG);
       const LX = (n: number) => 120 + (n - 15) * 152;
-      for (let n = 15; n <= 20; n++) { el('line', { x1: LX(n), y1: 305, x2: LX(n), y2: 355, stroke: COL.ink, 'stroke-width': 5 }, lineG); ann(txt(AR(n), LX(n), 400, 40, COL.ink, lineG)); }
+      for (let n = 15; n <= 20; n++) { el('line', { x1: LX(n), y1: 305, x2: LX(n), y2: 355, stroke: COL.ink, 'stroke-width': 5 }, lineG); ann(txt(AR(n), LX(n), 410, 54, COL.ink, lineG)); }
       const mark17 = el('circle', { cx: LX(17), cy: 330, r: 20, fill: COL.one }, lineG);
       const hop = el('path', { d: `M${LX(17)} 300 Q${(LX(17) + LX(18)) / 2} 200 ${LX(18)} 300`, fill: 'none', stroke: COL.ten, 'stroke-width': 7, 'stroke-linecap': 'round' }, lineG);
       const hopLbl = ann(txt(`+${AR(1)}`, (LX(17) + LX(18)) / 2, 212, 36, COL.tenText, lineG));
       const mark18 = el('circle', { cx: LX(18), cy: 330, r: 20, fill: COL.ten }, lineG);
       // tens-ones figure: three columns and seven single dates
       const toG = el('g', {}, a.hero);
-      const toCols = [0, 1, 2].map(c => { const g = el('g', {}, toG); el('rect', { x: -22, y: -118, width: 44, height: 236, rx: 22, fill: COL.white, stroke: COL.ten, 'stroke-width': 3 }, g); for (let k = 0; k < 10; k++) el('circle', { cx: 0, cy: 95 - k * DOT_STEP, r: DOT_R, fill: COL.ten }, g); tr(g, 180 + c * 95, 330); return g; });
-      const toGlow = el('rect', { x: 120, y: 190, width: 310, height: 280, rx: 30, fill: 'none', stroke: COL.glow, 'stroke-width': 10 }, toG);
-      const toDots = Array.from({ length: 7 }, (_, k) => el('circle', { cx: 600 + (k % 4) * 80, cy: 290 + Math.floor(k / 4) * 90, r: 16, fill: COL.one }, toG));
+      // three tied sacks (three tens) on the left, seven loose dates (seven ones) on the right, as ٣٧ is written
+      const toCols = [0, 1, 2].map(c => { const g = el('g', {}, toG);
+        el('image', { href: ART('sack.webp'), x: -SACK_W / 2, y: -SACK_H / 2, width: SACK_W, height: SACK_H }, g); tr(g, 110 + c * 150, 330); return g; });
+      const toGlow = el('rect', { x: 20, y: 205, width: 480, height: 250, rx: 30, fill: 'none', stroke: COL.glow, 'stroke-width': 10 }, toG);
+      const toDots = Array.from({ length: 7 }, (_, k) => { const g = el('g', {}, toG);
+        el('image', { href: ART('date.webp'), x: -DATE_W, y: -DATE_H, width: DATE_W * 2, height: DATE_H * 2 }, g); tr(g, 620 + (k % 4) * 95, 290 + Math.floor(k / 4) * 90); return g; });
       // tens sequence: sacks labelled ١٠ ٢٠ ٣٠ and the next one
       const seqG = el('g', {}, a.hero);
+      const SW = 200, SH = SW * SACK_H / SACK_W;
       const seq = [0, 1, 2, 3].map(j => { const g = el('g', {}, seqG), x = 860 - j * 240, y = 330;
-        el('path', { d: `M${x - 62} ${y - 62} Q${x - 80} ${y + 40} ${x - 58} ${y + 90} H${x + 58} Q${x + 80} ${y + 40} ${x + 62} ${y - 62} Q${x} ${y - 40} ${x - 62} ${y - 62} Z`, fill: COL.sack, stroke: COL.sackEdge, 'stroke-width': 5 }, g);
-        const t = ann(txt(j < 3 ? AR((j + 1) * 10) : '؟', x, y + 20, 48, COL.tenText, g)); return { g, t }; });
-      const seqArrow = el('path', { d: 'M260 230 Q140 170 120 230', fill: 'none', stroke: COL.ten, 'stroke-width': 7, 'stroke-linecap': 'round' }, seqG);
-      const seqLbl = ann(txt(`+${AR(10)}`, 190, 165, 34, COL.tenText, seqG));
+        el('image', { href: ART('sack.webp'), x: x - SW / 2, y: y + 130 - SH, width: SW, height: SH }, g);
+        el('rect', { x: x - 66, y: y + 34, width: 132, height: 82, rx: 22, fill: COL.white, stroke: COL.ten, 'stroke-width': 5 }, g);
+        const t = ann(txt('', x, y + 77, 60, COL.tenText, g)); return { g, t }; });
+      const seqArrow = el('path', { d: 'M340 175 Q260 95 180 175', fill: 'none', stroke: COL.ten, 'stroke-width': 7, 'stroke-linecap': 'round' }, seqG);
+      const seqLbl = ann(txt(`+${AR(10)}`, 260, 100, 48, COL.tenText, seqG));
 
       // ---- symbol strip
       const card = el('rect', { x: -460, y: -88, width: 920, height: 176, rx: 44, fill: COL.white, stroke: '#E4D3B6', 'stroke-width': 3 }, a.sym);
@@ -182,13 +193,13 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
           op(s.glow, tap ? 0.35 + 0.25 * Math.sin(t * 4) ** 2 : md === 'bags10' && !isNaN(m.hintAt) ? 0.45 * P(t, m.hintAt + i * 0.1, 0.25) : 0);
           (s.hit as SVGElement).style.pointerEvents = tap ? 'auto' : 'none';
           dates[i].forEach((d, k) => {
-            const pk = peek(i, k), sp = sackPos(i);
+            const pk = MOUTH(i), sp = sackPos(i);
             const cp = colPos(sp.x, sp.y - 20, k);
             // first sack: the narrator counts the dates one by one (0.24 s each); later sacks: all ten together (a ten)
             const st = opened ? o + (i === 0 ? k * 0.24 : k * 0.04) : Infinity;
             const j = P(t, st, 0.4, 'ioc'), x = lerp(pk.x, cp.x, j), y = lerp(pk.y, cp.y, j) - Math.sin(Math.PI * j) * 40;
-            set(d, { cx: x, cy: y, rx: lerp(12, DOT_R, done), ry: lerp(8, DOT_R, done), fill: done > 0.5 ? COL.ten : COL.date });
-            op(d, sacksMode ? fade : 0);
+            tr(d.g, x, y, lerp(0.5, 1, j)); op(d.img, 1 - done); op(d.dot, done);
+            op(d.g, sacksMode && j > 0 ? fade : 0);   // a closed sack shows no dates
           });
         });
         op(label1, !isNaN(m.label1) && sacksMode ? P(t, m.label1, 0.26) : 0);
@@ -230,9 +241,9 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
         op(toGlow, isNaN(m.hintAt) ? 0 : P(t, m.hintAt, 0.25));
         // tens sequence
         op(seqG, md === 'tens-seq' ? fade : 0);
-        seq.forEach((s, j) => op(s.g, j < 3 ? P(t, m.modeAt + j * 0.1, 0.3) : Math.max(isNaN(m.hintAt) ? 0 : P(t, m.hintAt, 0.3), isNaN(m.solvedAt) ? 0 : 1)));
-        seq[3].t.textContent = isNaN(m.solvedAt) ? '؟' : AR(40);
-        const sk = isNaN(m.hintAt) ? 0 : P(t, m.hintAt + 0.2, 0.5, 'ios');
+        seq.forEach((s, j) => { op(s.g, P(t, m.modeAt + j * 0.1, 0.3));
+          s.t.textContent = j === m.seq.answer && !isNaN(m.solvedAt) ? m.seq.text : m.seq.labels[j]; });
+        const sk = isNaN(m.hintAt) || !m.seq.arrow ? 0 : P(t, m.hintAt + 0.2, 0.5, 'ios');
         a.draw(seqArrow, sk); op(seqArrow, sk > 0 ? 1 : 0); op(seqLbl, sk > 0.9 ? 1 : 0);
         // symbol strip
         const sy = m.sym; op(card, sy ? P(t, sy.at - 0.1, 0.2) : 0);   // no empty card
@@ -253,6 +264,7 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
         const dots: Item[] = [0, 1].map(s => ({ kind: 'dot', place: 'tray', at: now, from: { x: 380 - s * 80, y: TRAY_Y + 40 }, slot: s }));
         m.items = [...cols, ...dots]; m.boardDone = N;
       }
+      if (md === 'tens-seq') m.seq = SEQ_Q4;
       if (md === 'shelf') { m.shelf = Array(10).fill(null); m.shelfAt = Array(10).fill(N); m.nextSlot = 0; }
       if (md === 'predict' || md === 'bags10') m.opened = Array(10).fill(N);
       if (md === 'recall') m.opened = Array(10).fill(-10);
@@ -262,6 +274,7 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
     sym(text: string, color: string) { m.sym = { text, color, at: now }; },
     clearSym() { m.sym = null; },
     shelfPut(slot: number, value: number) { m.shelf[slot] = value; m.shelfAt[slot] = now; m.nextSlot = slot + 1 < 10 ? slot + 1 : -1; },
+    seq(labels: string[], answer: number, text: string) { m.seq = { labels, answer, text, arrow: false }; },
     shelfClear() { m.shelf = Array(10).fill(null); m.shelfAt = Array(10).fill(N); m.nextSlot = 0; },
     hint() { m.hintAt = now; },
     solved() { m.solvedAt = now; },

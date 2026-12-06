@@ -1,0 +1,23 @@
+{
+ "id": "امتحان-س027-ب3",
+ "alignment": {
+  "characters": [
+   "ت",
+   "س",
+   "ع",
+   "ة"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.24,
+   0.32,
+   0.44
+  ],
+  "character_end_times_seconds": [
+   0.24,
+   0.32,
+   0.44,
+   0.8
+  ]
+ }
+}

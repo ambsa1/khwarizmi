@@ -262,8 +262,9 @@ if (persona) {
     if (rel.endsWith('screens/Others.tsx')) continue; // parents' corner and performance page: adult text
     for (const m of readFileSync(f, 'utf8').matchAll(/(['"`])((?:(?!\1).)*[\u0600-\u06FF](?:(?!\1).)*)\1/g)) {
       uiStrings++;
-      // ids of voice lines and keys (one token with a dash and a digit, e.g. د01-تحد-س1-غلط1) are never shown to the child
-      if (!/\s/.test(m[2]) && m[2].includes('-') && /[0-9]/.test(m[2])) continue;
+      // ids of voice lines and keys (one token with a dash and a digit, e.g. د01-تحد-س1-غلط1, or an id of the fixed-phrase
+      // library, ث-…, e.g. ث-امتحان-مراجعة-غلط) are never shown to the child
+      if (!/\s/.test(m[2]) && m[2].includes('-') && (/[0-9]/.test(m[2]) || m[2].startsWith('ث-'))) continue;
       // matched inside the words, so a banned word cannot be made by joining two words («الخط المستقيم» is not «خطأ»);
       // a banned phrase of several words is matched as consecutive words
       const words = m[2].split(/\s+/).map(norm).filter(Boolean), joined = ` ${words.join(' ')} `;

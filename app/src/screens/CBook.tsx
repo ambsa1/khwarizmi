@@ -8,8 +8,8 @@ import { useApp, useProfile } from '../state/store';
 import { back } from '../ui/nav';
 import { g, useProgress } from '../school/book';
 import { Sfx } from '../school/sfx';
-import { useMastery, recordOf, statesOf, newLessonGate, GATE_MESSAGE } from '../school/masteryStore';
-import { LEVEL_NAMES } from '../school/mastery';
+import { useMastery, recordOf, statesOf, newLessonGate, GATE_MESSAGE, clock } from '../school/masteryStore';
+import { LEVEL_NAMES, examUnlocked } from '../school/mastery';
 import { BOOK_ID, GRADE, LESSONS, PATH, TITLE } from '../school/curriculum/g2-math';
 import { AR } from '../explainer/core';
 
@@ -25,8 +25,27 @@ export function CBook() {
   const explained = !!prog['شرح1']?.done;
   const say = (s: string) => { setNote(s); Sfx.play('soft-pop'); window.setTimeout(() => setNote(n => (n === s ? null : n)), 3200); };
 
+  // an exam opens when its trip is finished and the waiting days have passed (the daily review «مراجعة اليوم» is not built
+  // yet, so until it is, the wait alone opens it); one sitting a day
+  const examState = (trip: 1 | 2) => {
+    const sits = rec.exams.filter(e => e.book === BOOK_ID && e.trip === (trip === 2 ? 'final' : 1));
+    const best = sits.length ? Math.max(...sits.map(e => e.score)) : null;
+    const tripDone = LESSONS.every((l, li) => l.trip !== trip || states[li].level > 0);
+    const reviews = rec.reviewDone[BOOK_ID] ?? [];
+    const open = tripDone && examUnlocked({ trip, lessons: LESSONS, completed: rec.completed[BOOK_ID] ?? {}, reviewDone: reviews.length ? reviews : [clock.now()], now: clock.now(), tzMin: clock.tz() });
+    const today = sits.some(e => clock.day(e.ts) === clock.day());
+    return { best, tripDone, open, today };
+  };
   const open = (i: number) => {
     const s = PATH[i];
+    if (s.kind === 'exam') {
+      if (!s.built) { say('هذا الامتحان قريب!'); return; }
+      const e = examState(s.trip ?? 1);
+      if (!dev && !e.tripDone) { say('نكمل دروس الرحلة أولًا.'); return; }
+      if (!dev && !e.open) { say('الامتحان يفتح بعد يومين من آخر درس.'); return; }
+      if (!dev && e.today) { say('نعيد الامتحان غدًا.'); return; }
+      Sfx.play('tap'); useApp.getState().openSchool(BOOK_ID, s.id, 'clesson'); return;
+    }
     if (s.kind === 'explain') { Sfx.play('tap'); useApp.getState().openSchool(BOOK_ID, s.id, 'cexplain'); return; }
     const li = LESSONS.findIndex(l => l.id === s.lesson), state = states[li];
     if (state.level > 0) { Sfx.play('tap'); useApp.getState().openSchool(BOOK_ID, s.id, 'clesson'); return; }  // a repeat
@@ -49,6 +68,16 @@ export function CBook() {
       {note && <motion.p className="cb-note" role="status" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{note}</motion.p>}
       <main className="cb-path">
         {PATH.map((s, i) => {
+          if (s.kind === 'exam') {
+            const e = examState(s.trip ?? 1);
+            return (
+              <button key={s.id} className={'cb-stage exam' + (e.best != null ? ' done' : e.tripDone && s.built ? ' next' : '') + (s.built ? '' : ' soon')} onClick={() => open(i)}>
+                <span className="cb-num" aria-hidden>★</span>
+                <span className="cb-name">{s.name}</span>
+                {e.best != null && <span className="cb-level l2">{AR(Math.round(e.best * 100))}٪</span>}
+              </button>
+            );
+          }
           const li = s.kind === 'lesson' ? LESSONS.findIndex(l => l.id === s.lesson) : -1;
           const state = li >= 0 ? states[li] : null;
           const done = s.kind === 'explain' ? explained : !!state && state.level > 0;

@@ -127,3 +127,9 @@
 .cx-title, .cl-counter, .cards.numeric .ccard, .cl-done-mark, .cl-done-line, .cb-num, .cl-stages li {
   font-family: 'Baloo Bhaijaan 2', Alexandria, system-ui, sans-serif; }
 .cl-stages li.now, .cx-title, .cl-done-line { font-weight: 800; }
+
+/* data lessons (GLesson): the recall sentence built word by word */
+.gl-sentence { display: grid; gap: 10px; }
+.gl-built { margin: 0; min-height: 44px; font-size: 28px; font-weight: 800; color: var(--c-ink); text-align: center; }
+/* exam: a question with no picture shows its number, large and quiet */
+.ge-num { margin: auto; font-size: 120px; font-weight: 800; color: #E6D5B8; font-family: 'Baloo Bhaijaan 2', Alexandria, system-ui, sans-serif; }
