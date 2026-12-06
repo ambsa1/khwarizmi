@@ -1,5 +1,5 @@
 // One command for a release candidate:  npm run release
-//   1. validate all content (repo root)   2. build the content packs   3. build the app
+//   1. validate all content (repo root)   2. build the content packs   3. mastery tests, type check, build the app
 //   4. serve the build locally and run every automated check (behaviour, layout, offline, data, performance budgets)
 // Stops at the first failure with a non-zero exit code, so nothing broken can be published.
 import { spawn, spawnSync } from 'node:child_process';
@@ -14,6 +14,8 @@ const step = (title, cmd, args, cwd = APP) => {
 };
 step('validate content', 'npm', ['run', 'validate'], join(APP, '..'));
 step('content packs', 'node', ['tools/content-packs.mjs']);
+step('mastery engine tests', 'npm', ['run', 'test:mastery']);
+step('type check', 'npx', ['tsc', '--noEmit']);
 step('build app', 'npx', ['vite', 'build']);
 
 const PORT = 5195;

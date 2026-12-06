@@ -44,7 +44,9 @@ export const loadTiming = (book: Book, stage: string) => getJson<Timing>(bookUrl
 export const loadMotion = (book: Book, stage: string) => getJson<import('../motion/types').MotionDoc>(bookUrl(book.id, book.explain[stage].motion ?? book.explain[stage].audio.replace(/\.mp3$/, '.motion.json')));
 
 /** the books that exist in the app, by grade and subject key of school-books.json */
-export const BOOKS: Record<string, string> = { '5:science': 'g5-science' };
+export const BOOKS: Record<string, string> = { '5:science': 'g5-science', '2:math': 'g2-math' };
+/** books of the new curriculum system (their own path screen «cbook») */
+export const CURRICULUM_BOOKS = new Set(['g2-math']);
 
 /** {boy|girl} -> the child's form */
 export const g = (text: string, gender: 'm' | 'f') => text.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, m, f) => (gender === 'f' ? f : m));

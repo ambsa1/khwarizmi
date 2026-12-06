@@ -8,6 +8,9 @@ import { useSyncExternalStore } from 'react';
 
 type Entry = { id: string; kind: string; files: string[] };
 const KEY = 'khawarizmi.sfx';
+// Owner decision 2026-12-06: no sound on taps, navigation, screens or inside explainers. Only a child's earned moment
+// makes a sound (a right answer, a finished lesson, a passed exam, a title). Any other id is silent.
+const EARNED = new Set(['correct', 'lesson-done', 'exam-pass', 'title-bronze', 'title-silver', 'title-gold']);
 let muted = (() => { try { return localStorage.getItem(KEY) === 'off'; } catch { return false; } })();
 const listeners = new Set<() => void>();
 
@@ -52,7 +55,7 @@ class Bank {
     ids.forEach(id => this.index.get(id)?.files.forEach(f => void this.buffer(f)));
   }
   async play(id: string, o: { rate?: number; gain?: number } = {}) {
-    if (muted) return;
+    if (muted || !EARNED.has(id)) return;
     const ctx = this.ensure(); if (!ctx) return;
     await this.load();
     const e = this.index.get(id); if (!e?.files.length) return;

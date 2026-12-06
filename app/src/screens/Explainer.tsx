@@ -10,11 +10,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, useProfile } from '../state/store';
 import { back } from '../ui/nav';
 import { bookUrl, loadMotion, loadTiming, useProgress, type Book, type Timing } from '../school/book';
-import { effectIds, effectTimes, resolveCues } from '../motion/cues';
+import { effectTimes, resolveCues } from '../motion/cues';
 import { SceneView, type Ctx } from '../motion/library';
 import type { MotionDoc } from '../motion/types';
 import { artUrl } from '../school/book';
-import { Sfx, useSfxMuted } from '../school/sfx';
+import { Sfx } from '../school/sfx';
 import { useBook } from './BookPage';
 
 const plain = (s: string) => s.replace(/[ً-ْٰـ]/g, '');
@@ -23,7 +23,6 @@ const IconPlay = () => <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" />
 const IconPause = () => <svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>;
 const IconX = () => <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>;
 const IconSkip = () => <svg viewBox="0 0 24 24"><path d="M17 6l-7 6 7 6zM10 6l-7 6 7 6z" /></svg>;
-const IconFx = ({ off }: { off: boolean }) => <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" />{off ? <path d="M16 9l5 6M21 9l-5 6" /> : <path d="M16.5 8.5c1.6 2 1.6 5 0 7M19 6c3 3.4 3 8.6 0 12" />}</svg>;
 
 export function Explainer() {
   const p = useProfile();
@@ -47,7 +46,6 @@ function Player({ book, stage, timing, doc, pid }: { book: Book; stage: string; 
   const [ended, setEnded] = useState(false);
   const reach = useRef(Math.max(0, (saved?.pos ?? 0) - 2));
   const lastT = useRef(-1);
-  const muted = useSfxMuted();
   const cues = useMemo(() => resolveCues(doc, timing, m => console.warn('[motion]', m)), [doc, timing]);
   const fx = useMemo(() => effectTimes(doc, cues), [doc, cues]);
   useEffect(() => {   // developer review only: the effect cue times, used to mix the review video's sound
@@ -59,7 +57,6 @@ function Player({ book, stage, timing, doc, pid }: { book: Book; stage: string; 
 
   // start: resume 2 s before the saved point (first time) or from the start (after completion)
   useEffect(() => {
-    void Sfx.preload([...effectIds(doc), 'tap', 'back']);
     const a = audio.current!; const start = firstTime ? Math.max(0, (saved?.pos ?? 0) - 2) : 0;
     const go = () => { a.currentTime = start; lastT.current = start; setT(start); void a.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); };
     if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
@@ -79,7 +76,6 @@ function Player({ book, stage, timing, doc, pid }: { book: Book; stage: string; 
       const now = a.currentTime, prev = lastT.current;
       if (now - prev > 0 && now - prev < 1) {            // continuous play: fire the effects whose cue just passed
         if (now <= reach.current + 1.2) reach.current = Math.max(reach.current, now);
-        for (const f of fx) if (f.t > prev && f.t <= now) void Sfx.play(f.id, { rate: f.rate });
       }
       lastT.current = now; setT(now);
       raf = requestAnimationFrame(tick);
@@ -126,7 +122,6 @@ function Player({ book, stage, timing, doc, pid }: { book: Book; stage: string; 
       <div className="explain-top">
         <button className="ex-btn" data-own-sfx onClick={() => { void Sfx.play('back'); back('book'); }} aria-label="خروج"><IconX /></button>
         <div className="explain-title"><b>{book.stages.find(s => s.id === stage)?.name}</b><span>{segment?.title}</span></div>
-        <button className="ex-btn" onClick={() => Sfx.setMuted(!muted)} aria-label={muted ? 'تشغيل المؤثرات' : 'كتم المؤثرات'} aria-pressed={muted}><IconFx off={muted} /></button>
       </div>
       <div className="explain-stage-wrap">
         <div className={'explain-stage' + (sc.night ? ' night' : '')}>

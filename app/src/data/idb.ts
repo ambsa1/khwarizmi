@@ -1,7 +1,7 @@
 // Minimal IndexedDB key-value layer for learner data. Falls back to memory when IndexedDB is unavailable
 // (some private-browsing modes), so the app never crashes; parents see that saving is temporary in that case.
-const DB = 'khawarizmi', VERSION = 1;
-export const STORES = ['learners', 'meta', 'legacy'] as const;
+const DB = 'khawarizmi', VERSION = 2;   // v2 adds 'mastery' (onupgradeneeded only creates missing stores: nothing old is touched)
+export const STORES = ['learners', 'meta', 'legacy', 'mastery'] as const;
 export type StoreName = (typeof STORES)[number];
 
 let dbp: Promise<IDBDatabase | null> | null = null;

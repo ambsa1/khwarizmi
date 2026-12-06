@@ -6,6 +6,7 @@ import './styles/theme.css';
 import './styles/backdrop.css';
 import './styles/polish.css';
 import './styles/school.css';
+import './styles/curriculum.css';
 import { installSound } from './audio/SoundManager';
 import { installCloud } from './cloud/cloud';
 import { installLayoutWatchdog } from './cloud/watchdog';

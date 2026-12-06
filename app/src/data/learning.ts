@@ -17,6 +17,8 @@
 import { create } from 'zustand';
 import { legacyMap, WORLDS, worldSkills, worldStations } from '../lib/content';
 import * as db from './idb';
+import { useMastery } from '../school/masteryStore';
+import type { MasteryRecord } from '../school/masteryRecord';
 
 export const SCHEMA = 1;
 export type SkillStatus = 'learning' | 'mastered' | 'stable';
@@ -120,7 +122,8 @@ export const sameName = (a: string, b: string) => {
 };
 
 // ---------- the store ----------
-type Backup = { app: 'khawarizmi'; kind: 'backup'; schema: number; created: number; learners: Learner[] };
+/** `mastery`: the school-book answer logs (school/masteryStore.ts), so a restore brings back every level and «راجعني». */
+type Backup = { app: 'khawarizmi'; kind: 'backup'; schema: number; created: number; learners: Learner[]; mastery?: MasteryRecord[] };
 type LearningState = {
   ready: boolean;
   durable: boolean;            // saved in IndexedDB (false = temporary memory only)
@@ -198,14 +201,16 @@ export const useLearning = create<LearningState>()((set, get) => ({
       if (pick && get().legacy.filter(x => !x.linkedTo && sameName(x.name, pick.name)).length <= 1) get().linkLegacy(lp.legacyId, pick.id);
     }
   },
-  exportBackup: () => ({ app: 'khawarizmi', kind: 'backup', schema: SCHEMA, created: Date.now(), learners: Object.values(get().learners) }),
+  exportBackup: () => ({ app: 'khawarizmi', kind: 'backup', schema: SCHEMA, created: Date.now(), learners: Object.values(get().learners),
+    mastery: Object.values(useMastery.getState().records) }),
   importBackup: json => {
     const b = json as Partial<Backup>;
     if (!b || b.app !== 'khawarizmi' || b.kind !== 'backup' || !Array.isArray(b.learners)) return { ok: false, count: 0 };
     const learners = { ...get().learners }; let count = 0;
     for (const raw of b.learners) { const l = migrate(raw); if (l) { learners[l.id] = { ...l, updated: Date.now() }; count++; void save(learners[l.id]); } }
     set({ learners });
+    if (Array.isArray(b.mastery)) useMastery.getState().replaceAll(b.mastery);
     return { ok: count > 0, count };
   },
-  forget: pid => { const learners = { ...get().learners }; delete learners[pid]; set({ learners }); void db.del('learners', pid); },
+  forget: pid => { const learners = { ...get().learners }; delete learners[pid]; set({ learners }); void db.del('learners', pid); useMastery.getState().forget(pid); },
 }));

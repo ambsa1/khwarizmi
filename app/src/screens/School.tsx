@@ -12,7 +12,7 @@ import { TopBar } from '../ui/TopBar';
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 import BOOKS from '../data/school-books.json';
-import { BOOKS as BUILT_BOOKS, bookUrl } from '../school/book';
+import { BOOKS as BUILT_BOOKS, CURRICULUM_BOOKS, bookUrl } from '../school/book';
 import { useApp } from '../state/store';
 
 type Book = { key: string; name: string };
@@ -77,9 +77,9 @@ export function School() {
               return (
                 <motion.button key={b.key} className="book" style={{ ['--cover' as string]: cv.c }}
                   initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * i, type: 'spring', stiffness: 360, damping: 26 }}
-                  onClick={() => { if (built) { useApp.getState().openSchool(built); return; } setLine(say(p, `كتاب ${b.name}: قريب نقرأه سوا!`, `كتاب ${b.name}: قريب نقرأه سوا!`)); setTimeout(() => setLine(null), 2600); }}>
-                  <span className={'book-cover' + (built ? ' real' : '')} aria-hidden>
-                    {built ? <img src={bookUrl(built, 'cover.webp')} alt="" draggable={false} /> : <><span className="book-glyph">{cv.glyph}</span><span className="book-band" /></>}
+                  onClick={() => { if (built) { useApp.getState().openSchool(built, undefined, CURRICULUM_BOOKS.has(built) ? 'cbook' : 'book'); return; } setLine(say(p, `كتاب ${b.name}: قريب نقرأه سوا!`, `كتاب ${b.name}: قريب نقرأه سوا!`)); setTimeout(() => setLine(null), 2600); }}>
+                  <span className={'book-cover' + (built && !CURRICULUM_BOOKS.has(built) ? ' real' : '')} aria-hidden>
+                    {built && !CURRICULUM_BOOKS.has(built) ? <img src={bookUrl(built, 'cover.webp')} alt="" draggable={false} /> : <><span className="book-glyph">{cv.glyph}</span><span className="book-band" /></>}
                   </span>
                   <span className="book-name">{b.name}</span>
                 </motion.button>

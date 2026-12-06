@@ -1,0 +1,26 @@
+{
+ "id": "د01-عد-20",
+ "alignment": {
+  "characters": [
+   "ع",
+   "ش",
+   "ر",
+   "و",
+   "ن"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.24,
+   0.32,
+   0.453,
+   0.587
+  ],
+  "character_end_times_seconds": [
+   0.24,
+   0.32,
+   0.453,
+   0.587,
+   0.96
+  ]
+ }
+}

@@ -10,6 +10,7 @@ export type SoundEvent = 'tap' | 'pop' | 'stamp' | 'fog' | 'build' | 'star' | 'c
 export type VoiceEvent = 'station' | 'world' | 'welcome' | 'star';
 export type SoundSettings = { effects: boolean; ambient: boolean; voice: boolean; volume: number };
 const KEY = 'khawarizmi.sound';
+const EARNED = new Set<SoundEvent>(['star', 'celebrate', 'build']);   // the only events that make a sound
 const DEFAULTS: SoundSettings = { effects: true, ambient: true, voice: true, volume: 0.7 };
 
 /** what each world sounds like (open-sky worlds have birds) */
@@ -72,22 +73,10 @@ class SoundManager {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return (this.noise = b);
   }
-  private whoosh(dur: number, from: number, to: number, gain = 0.5, dest?: AudioNode) {
-    const c = this.ctx!, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
-    s.buffer = this.noiseBuf(); f.type = 'bandpass'; f.Q.value = 0.8;
-    f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); g.connect(dest ?? this.fx!); s.start(t); s.stop(t + dur);
-  }
   play(e: SoundEvent) {
-    if (!this.ctx || !this.settings.effects) return;
+    // owner decision 2026-12-06: taps, menus, gates and navigation are silent; only earned moments sound
+    if (!this.ctx || !this.settings.effects || !EARNED.has(e)) return;
     switch (e) {
-      case 'tap': this.tone(720, 560, 0.06, 'sine', 0, 0.25); break;
-      case 'stamp': this.tone(180, 70, 0.16, 'triangle', 0, 0.55); this.whoosh(0.12, 900, 300, 0.25); break;   // a stamp landing on paper
-      case 'pop': this.tone(520, 250, 0.08, 'sine', 0, 0.2); this.tone(1050, 760, 0.035, 'triangle', 0, 0.06); break;   // a soft bubble pop
-      case 'open': this.tone(440, 660, 0.12, 'sine', 0, 0.25); break;
-      case 'close': this.tone(620, 420, 0.1, 'sine', 0, 0.2); break;
-      case 'fog': this.whoosh(1.1, 300, 2400, 0.35); break;
       case 'build': this.tone(260, 880, 0.18, 'triangle', 0, 0.5); this.tone(1320, 1320, 0.08, 'sine', 0.16, 0.25); break;
       case 'star': [880, 1175, 1568].forEach((f, i) => this.tone(f, f, 0.22, 'triangle', i * 0.09, 0.32)); break;
       case 'celebrate': [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, f * 1.01, 0.28, 'triangle', i * 0.1, 0.34)); break;
@@ -136,17 +125,10 @@ class SoundManager {
 export const Sound = new SoundManager();
 export const useSoundSettings = () => useSyncExternalStore(Sound.subscribe, Sound.get);
 
-/** Audio starts on the first touch; every button gives a soft tap. */
+/** Audio starts on the first touch. Buttons make no sound (owner decision 2026-12-06). */
 export function installSound() {
   const first = () => Sound.unlock();
   addEventListener('pointerdown', first, { capture: true });
   addEventListener('keydown', first, { capture: true });
   addEventListener('pointerdown', () => Sfx.unlock(), { capture: true, once: true });
-  // every button taps: the recorded bank (public/sfx) when it is loaded, the synthesized tap otherwise; buttons that play
-  // their own effect (cards, stages, exits) carry data-own-sfx
-  addEventListener('click', e => {
-    const el = (e.target as HTMLElement)?.closest?.('button, [role=button], a');
-    if (!el || el.closest('[data-own-sfx]')) return;
-    if (Sfx.ready()) void Sfx.play('tap'); else Sound.play('tap');
-  }, { capture: true });
 }
