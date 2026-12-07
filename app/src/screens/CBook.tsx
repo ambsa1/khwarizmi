@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useApp, useProfile } from '../state/store';
 import { back } from '../ui/nav';
-import { g, useProgress } from '../school/book';
+import { bookUrl, g, useProgress } from '../school/book';
 import { Sfx } from '../school/sfx';
 import { useMastery, recordOf, statesOf, newLessonGate, GATE_MESSAGE, clock } from '../school/masteryStore';
 import { LEVEL_NAMES, examUnlocked } from '../school/mastery';
@@ -67,6 +67,10 @@ export function CBook() {
       </header>
       {note && <motion.p className="cb-note" role="status" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{note}</motion.p>}
       <main className="cb-path">
+        <div className="cb-cover">
+          <img className="book-cover-big" src={bookUrl(BOOK_ID, 'cover.webp')} alt={`غلاف كتاب ${TITLE}`} draggable={false} />
+          <div><h2>{TITLE}</h2><p>الصف الثاني</p></div>
+        </div>
         {PATH.map((s, i) => {
           if (s.kind === 'exam') {
             const e = examState(s.trip ?? 1);

@@ -145,3 +145,10 @@
 .ge-title-name { font-size: 34px; font-weight: 800; color: #8a5a12; padding: 8px 22px; border: 2px solid #d9b25c; border-radius: 999px; background: #fff7e2; }
 .ge-title-degree { font-size: 20px; font-weight: 700; padding: 2px 14px; border-radius: 999px; color: #fff; }
 .ge-title-degree.bronze { background: #a8673a; } .ge-title-degree.silver { background: #7d8792; } .ge-title-degree.gold { background: #c79a1e; }
+
+/* the real cover of the book at the head of its path */
+.cb-cover { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 4px 4px 8px; }
+.cb-cover .book-cover-big { width: 96px; flex: none; }
+.cb-cover h2 { margin: 0; font-size: 30px; font-weight: 800; color: var(--c-ink, #2b2118); }
+.cb-cover p { margin: 4px 0 0; font-size: 20px; color: var(--c-soft); }
+@media (min-width: 768px) { .cb-cover .book-cover-big { width: 130px; } }
