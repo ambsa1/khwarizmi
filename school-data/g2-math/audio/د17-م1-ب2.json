@@ -1,0 +1,29 @@
+{
+ "id": "د17-م1-ب2",
+ "alignment": {
+  "characters": [
+   "ا",
+   "ل",
+   "ج",
+   "ر",
+   "ا",
+   "م"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.24,
+   0.32,
+   0.4,
+   0.48,
+   0.6
+  ],
+  "character_end_times_seconds": [
+   0.24,
+   0.32,
+   0.4,
+   0.48,
+   0.6,
+   1.04
+  ]
+ }
+}

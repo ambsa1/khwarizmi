@@ -1,0 +1,26 @@
+{
+ "id": "د20-تحد-س3-ب1",
+ "alignment": {
+  "characters": [
+   "ي",
+   "و",
+   "ن",
+   "ي",
+   "و"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.267,
+   0.333,
+   0.4,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.267,
+   0.333,
+   0.4,
+   0.48,
+   0.96
+  ]
+ }
+}

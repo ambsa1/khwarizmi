@@ -1,0 +1,23 @@
+{
+ "id": "امتحان-س041-ب1",
+ "alignment": {
+  "characters": [
+   "ص",
+   "ح",
+   "ي",
+   "ح"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.16,
+   0.293,
+   0.427
+  ],
+  "character_end_times_seconds": [
+   0.16,
+   0.293,
+   0.427,
+   0.88
+  ]
+ }
+}

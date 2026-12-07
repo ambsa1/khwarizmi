@@ -1,0 +1,26 @@
+{
+ "id": "د20-تذكر-ك1-ب2",
+ "alignment": {
+  "characters": [
+   "ي",
+   "ن",
+   "ا",
+   "ي",
+   "ر"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.32,
+   0.4,
+   0.48,
+   0.6
+  ],
+  "character_end_times_seconds": [
+   0.32,
+   0.4,
+   0.48,
+   0.6,
+   0.96
+  ]
+ }
+}

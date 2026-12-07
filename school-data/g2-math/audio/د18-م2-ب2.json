@@ -1,0 +1,23 @@
+{
+ "id": "د18-م2-ب2",
+ "alignment": {
+  "characters": [
+   "ا",
+   "ل",
+   "ط",
+   "ن"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.24,
+   0.32,
+   0.52
+  ],
+  "character_end_times_seconds": [
+   0.24,
+   0.32,
+   0.52,
+   0.96
+  ]
+ }
+}
