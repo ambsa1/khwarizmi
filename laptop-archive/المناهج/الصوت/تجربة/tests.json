@@ -1,0 +1,37 @@
+{
+ "version": "قصير",
+ "model_id": "eleven_v4",
+ "voice_settings": {
+  "stability": 0.0,
+  "similarity_boost": 0.8,
+  "speed": 1.0
+ },
+ "previous_text": "يا جماعة، إنتو عارفين؟ أمس قعدنا في الحوش نتونّس، وأبوي قال لينا: داير أحكي ليكم حكاية حلوة شديد، بس اسمعو كويس.",
+ "tests": [
+  {
+   "id": "أ-الرابع-ثبات-صفر",
+   "text": "[strong Sudanese Arabic accent] [genuinely puzzled, curious, rising tone] الهوا دا… بِيمْشي وين؟ [mysterious, hushed voice] في رحلة صغيرة بِتْحَصَل في جِسْمكم كُلُّ لحظة."
+  },
+  {
+   "id": "ب-الرابع-ثبات-٠٫٣",
+   "text": "[strong Sudanese Arabic accent] [genuinely puzzled, curious, rising tone] الهوا دا… بِيمْشي وين؟ [mysterious, hushed voice] في رحلة صغيرة بِتْحَصَل في جِسْمكم كُلُّ لحظة.",
+   "voice_settings": {
+    "stability": 0.3,
+    "similarity_boost": 0.8,
+    "speed": 1.0
+   }
+  },
+  {
+   "id": "ج-التعدد-اللغوي",
+   "text": "الهوا دا… بِيمْشي وين؟ في رحلة صغيرة بِتْحَصَل في جِسْمكم كُلُّ لحظة.",
+   "model_id": "eleven_multilingual_v2",
+   "voice_settings": {
+    "stability": 0.4,
+    "similarity_boost": 0.9,
+    "style": 0.35,
+    "use_speaker_boost": true,
+    "speed": 1.0
+   }
+  }
+ ]
+}

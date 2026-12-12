@@ -1,0 +1,8 @@
+laptop-archive/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+laptop-archive/**/*.png filter=lfs diff=lfs merge=lfs -text
+laptop-archive/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+laptop-archive/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+laptop-archive/**/*.webp filter=lfs diff=lfs merge=lfs -text
+laptop-archive/**/*.wav filter=lfs diff=lfs merge=lfs -text
+laptop-archive/**/*.zip filter=lfs diff=lfs merge=lfs -text
+laptop-archive/**/*.mp3 filter=lfs diff=lfs merge=lfs -text

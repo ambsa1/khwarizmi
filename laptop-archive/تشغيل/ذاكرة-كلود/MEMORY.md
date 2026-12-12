@@ -1,0 +1,6 @@
+- [khwarizmi-visual-direction](khwarizmi-visual-direction.md) — User's direction for Khwarizmi backgrounds: prominent embossed heritage icons per…
+- [khwarizmi-motion-engine](khwarizmi-motion-engine.md) — Old JSON motion library cancelled 2026-12-05; each explainer gets its own design on the shared core
+- [khwarizmi-lesson-experience](khwarizmi-lesson-experience.md) — Lessons must pass the child test; experience-first 5 stages, star mastery, active recall
+- [plain-arabic-choices](plain-arabic-choices.md) — Explain every option to the owner in plain Arabic, recommend one
+- [khwarizmi-real-drawings-and-hooks](khwarizmi-real-drawings-and-hooks.md) — Real objects from licensed drawings, never weak code art; hook only opens; never splice narration; cut filler myself
+- [khwarizmi-no-ui-sounds](khwarizmi-no-ui-sounds.md) — No tap/navigation/explainer sounds; only earned moments (allowlists in sfx.ts and SoundManager.ts)

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عيّنة: مختبر ثلاثي الأبعاد</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm science documentary for children
+   IDEA: a lit anatomy lab; the real organ is the hero, words come exactly when the narrator says them
+   PICTURE: real 3D lungs, trachea and bronchi (Z-Anatomy), air flowing in, lungs filling
+   COLOUR and TYPE: deep night-blue lab, warm tissue pink, air in cyan; Noto Kufi Arabic labels
+   LAYOUT: one stage, labels live in the side gutters with leader lines, never over the organ */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0c1220);--ink:light-dark(#18202c,#e9edf3);--air:#5fd4ff;--tis:#ff9b8f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Kufi Arabic",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,12px)}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.2;margin:0 0 6px}
+.sub{margin:0 0 18px;opacity:.75;font-size:15px}
+.stage{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;
+ background:radial-gradient(70% 80% at 50% 45%,#1b2a45 0%,#0d1526 60%,#070b14 100%)}
+@media(max-width:640px){.stage{aspect-ratio:9/14}}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+svg.lines path{fill:none;stroke-width:2;stroke-linecap:round;transition:stroke-dashoffset .45s ease-out}
+.lab{position:absolute;padding:8px 14px;border-radius:12px;font-weight:700;white-space:nowrap;
+ font-size:clamp(15px,2.1vw,22px);color:#0c1220;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;pointer-events:none}
+.lab.on{opacity:1;transform:none}
+.cap{position:absolute;left:0;right:0;bottom:3%;text-align:center;font-weight:600;color:#e9edf3;font-size:clamp(16px,2.2vw,24px);opacity:0;transition:opacity .3s}
+.cap.on{opacity:1}.cap b{color:var(--air)}
+.play{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#0c1220;font-size:30px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.play:focus-visible{outline:3px solid var(--air);outline-offset:4px}
+.load{position:absolute;inset:auto 0 46% 0;text-align:center;color:#9fb0c8;font-size:14px}
+.notes{margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;font-size:15px}
+.notes div{padding:14px 16px;border-radius:12px;background:light-dark(#fff,#141c2c)}
+.notes b{display:block;margin-bottom:4px}
+.small{font-size:13px;opacity:.7;margin-top:14px}
+</style>
+<div class="wrap">
+ <h1>عيّنة المختبر ثلاثي الأبعاد</h1>
+ <p class="sub">علوم الخامس، الشرح الأول: «كيف يصل الهواء إلى الرئتين؟» ثلاث ثواني بصوت الشرح الحقيقي. كل كلمة تظهر لحظة ما الراوي يقولها.</p>
+ <div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <svg class="lines" id="lines"></svg>
+  <div class="lab" id="l1" style="background:var(--air)">القصبة الهوائية</div>
+  <div class="lab" id="l2" style="background:var(--tis)">الرئتان</div>
+  <div class="cap" id="cap">كيف يصل <b>الهواء</b> إلى <b style="color:var(--tis)">الرئتين</b>؟</div>
+  <div class="load" id="load">يحمّل المجسّم…</div>
+  <button class="play" id="play" aria-label="شغّل" hidden>▶</button>
+ </div>
+ <div class="notes">
+  <div><b>المجسّم</b>رئتين وقصبة هوائية وشُعب حقيقية من مشروع «زد-أناتومي» المفتوح، مبني على بيانات تشريح علمية. الطفل يقدر يلفّه بإصبعه.</div>
+  <div><b>الربط بالصوت</b>الأسماء والحركة متزامنة مع ملف توقيت الكلمات: «الهواء» يدخل مع الكلمة، والرئتان تتمددان مع «الرئتين».</div>
+  <div><b>الحركة العلمية</b>الرئتان تتمددان لتحت ولبرّا، زي الشهيق الحقيقي، ما زي البالونة.</div>
+ </div>
+ <p class="small">المجسّم: Z-Anatomy (CC BY-SA 4.0)، مبني على BodyParts3D، Database Center for Life Science. عيّنة للمقارنة، ما درس نهائي.</p>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const stage=document.getElementById('stage'),cv=document.getElementById('cv'),lines=document.getElementById('lines');
+const L1=document.getElementById('l1'),L2=document.getElementById('l2'),cap=document.getElementById('cap'),btn=document.getElementById('play');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));
+R.toneMapping=THREE.ACESFilmicToneMapping;R.outputColorSpace=THREE.SRGBColorSpace;
+const S=new THREE.Scene(),pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const C=new THREE.PerspectiveCamera(30,1,1,5000);
+const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(1,2,3);S.add(key);
+const rim=new THREE.DirectionalLight(0x7fc8ff,1.2);rim.position.set(-2,1,-3);S.add(rim);
+const ctl=new OrbitControls(C,cv);ctl.enablePan=false;ctl.enableZoom=false;ctl.enableDamping=true;
+const root=new THREE.Group();S.add(root);
+let lungs=[],airway=[],box,center,size,trTop,lungAnchor,air;
+const matL=new THREE.MeshPhysicalMaterial({color:0xe88a82,roughness:.5,sheen:1,sheenColor:new THREE.Color(0xffc4bb),sheenRoughness:.5,clearcoat:.25,clearcoatRoughness:.6,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide});
+const matA=new THREE.MeshPhysicalMaterial({color:0xf2e2cf,roughness:.45,clearcoat:.4,emissive:0x5fd4ff,emissiveIntensity:0});
+new GLTFLoader().load('resp.json',g=>{
+ g.scene.traverse(o=>{if(!o.isMesh)return;if(o.name.startsWith('lung'))o.material=matL.clone(),lungs.push(o);else o.material=matA,airway.push(o)});
+ root.add(g.scene);
+ box=new THREE.Box3().setFromObject(g.scene);center=box.getCenter(new THREE.Vector3());size=box.getSize(new THREE.Vector3());
+ // orientation: model may be Z-up; make the long trachea axis vertical
+ if(size.z>size.y*1.05){g.scene.rotation.x=-Math.PI/2;g.scene.updateMatrixWorld(true);box.setFromObject(g.scene);center=box.getCenter(new THREE.Vector3());size=box.getSize(new THREE.Vector3())}
+ g.scene.position.sub(center);g.scene.updateMatrixWorld(true);
+ const tb=new THREE.Box3();airway.filter(m=>m.name.startsWith('trachea')).forEach(m=>tb.expandByObject(m));
+ trTop=new THREE.Vector3((tb.min.x+tb.max.x)/2,tb.max.y,(tb.min.z+tb.max.z)/2);
+ const tc=tb.getCenter(new THREE.Vector3());
+ const lb=new THREE.Box3();lungs.forEach(m=>lb.expandByObject(m));
+ lungAnchor=new THREE.Vector3(lb.min.x+ (lb.max.x-lb.min.x)*0.2,(lb.min.y+lb.max.y)/2,lb.max.z);
+ // lungs breathe from their apex: pivot each lobe group around lung top-centre
+ const apex=new THREE.Vector3((lb.min.x+lb.max.x)/2,lb.max.y,(lb.min.z+lb.max.z)/2);
+ window.pivot=new THREE.Group();pivot.position.copy(apex);root.add(pivot);
+ lungs.forEach(m=>{pivot.attach(m);m.renderOrder=2});
+ window.__tc=tc;
+ // air particles along trachea -> bifurcation -> both main bronchi
+ const bif=new THREE.Vector3(tc.x,tb.min.y,tc.z);
+ const pts=(side)=>new THREE.CatmullRomCurve3([trTop.clone().add(new THREE.Vector3(0,size.y*.08,0)),trTop.clone(),bif.clone(),bif.clone().add(new THREE.Vector3(side*size.x*.16,-size.y*.12,0)),bif.clone().add(new THREE.Vector3(side*size.x*.27,-size.y*.28,0))]);
+ const paths=[pts(1),pts(-1)];const N=60;
+ const im=new THREE.InstancedMesh(new THREE.SphereGeometry(size.y*.015,14,10),new THREE.MeshBasicMaterial({color:0x8fe6ff,transparent:true,opacity:0,depthTest:false,blending:THREE.AdditiveBlending}),N);im.renderOrder=5;
+ air={pts:im,paths,N,seed:[...Array(N)].map((_,i)=>[i%2,Math.random()])};
+ root.add(air.pts);
+ fit();document.getElementById('load').remove();btn.hidden=false;renderStill();
+},undefined,()=>{document.getElementById('load').textContent='تعذّر تحميل المجسّم'});
+function dot(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(160,230,255,.9)');g.addColorStop(1,'rgba(95,212,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+function fit(){
+ const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);C.aspect=w/h;
+ const portrait=h>w,margin=portrait?1.5:1.45;
+ const fovV=THREE.MathUtils.degToRad(C.fov),dist=Math.max(size.y*margin/2/Math.tan(fovV/2),size.x*(portrait?1.5:1.9)/2/Math.tan(fovV/2)/C.aspect);
+ const ty=-size.y*0.1;C.position.set(0,ty,dist);C.lookAt(0,ty,0);C.updateProjectionMatrix();ctl.target.set(0,ty,0);ctl.update();
+}
+new ResizeObserver(()=>{if(size){fit();renderStill()}}).observe(stage);
+// timeline (seconds, from the word-timing file of شرح1-جزء04, offset 5.80s)
+const W={air:0.84,lungs:1.60,end:2.68};
+const audio=new Audio('clip.mp3');let t0=0,playing=false;
+function proj(v){const p=v.clone().applyMatrix4(root.matrixWorld).project(C);return{x:(p.x+1)/2*stage.clientWidth,y:(1-p.y)/2*stage.clientHeight}}
+function lead(el,anchor,side,i){ // label in the side gutter, leader line to the organ
+ const a=proj(anchor),w=stage.clientWidth,h=stage.clientHeight,portrait=h>w;
+ const lw=el.offsetWidth,lh=el.offsetHeight,pad=Math.max(12,w*.03);
+ let x,y;
+ if(portrait){x=side<0?pad:w-pad-lw;y=i==0?h*.08:h*.80}else{x=side<0?pad:w-pad-lw;y=Math.min(h-lh-pad,Math.max(pad,a.y-lh/2))}
+ el.style.left=x+'px';el.style.top=y+'px';
+ const ex=side<0?x+lw:x,ey=y+lh/2;
+ return `M ${ex} ${ey} C ${(ex+a.x)/2} ${ey}, ${(ex+a.x)/2} ${a.y}, ${a.x} ${a.y}`}
+function drawLines(k1,k2){
+ let s='';
+ if(k1>0)s+=`<path d="${lead(L1,trTop,-1,0)}" stroke="#5fd4ff" style="stroke-dasharray:900;stroke-dashoffset:${900*(1-k1)}"/><circle cx="${proj(trTop).x}" cy="${proj(trTop).y}" r="5" fill="#5fd4ff" opacity="${k1}"/>`;
+ if(k2>0){const a=proj(lungAnchor);s+=`<path d="${lead(L2,lungAnchor,1,1)}" stroke="#ff9b8f" style="stroke-dasharray:900;stroke-dashoffset:${900*(1-k2)}"/><circle cx="${a.x}" cy="${a.y}" r="5" fill="#ff9b8f" opacity="${k2}"/>`}
+ lines.innerHTML=s}
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+function frame(t){
+ // slow turn for depth
+ root.rotation.y=Math.sin(t*0.55)*0.35;
+ // air flow
+ const ka=ease((t-W.air)/0.25);air.pts.material.opacity=0.95*ka*(1-ease((t-W.end-0.3)/0.4));
+ const M=new THREE.Matrix4();air.seed.forEach(([side,ph],i)=>{const u=((Math.max(0,t-W.air))*0.55+ph)%1;const v=air.paths[side].getPoint(u);M.makeTranslation(v.x,v.y,v.z);air.pts.setMatrixAt(i,M)});air.pts.instanceMatrix.needsUpdate=true;
+ matA.emissiveIntensity=0.35*ka*(0.6+0.4*Math.sin(t*9));
+ // inhale: lungs fill down and out (diaphragm drops), glow warm
+ const ki=ease((t-W.lungs)/0.9);
+ pivot.scale.set(1+0.05*ki,1+0.08*ki,1+0.05*ki);lungs.forEach(m=>{m.material.emissive.setHex(0xff6a5a);m.material.emissiveIntensity=0.16*ki;m.material.opacity=0.5+0.12*ki});
+ L1.classList.toggle('on',t>=W.air);L2.classList.toggle('on',t>=W.lungs);cap.classList.toggle('on',t>=0.1);
+ drawLines(ease((t-W.air)/0.45),ease((t-W.lungs)/0.45));
+ ctl.update();R.render(S,C);
+}
+function renderStill(){frame(playing?(performance.now()-t0)/1000:0)}
+function loop(){if(!playing)return;const t=audio.currentTime||((performance.now()-t0)/1000);frame(t);if(t<W.end+1.2)requestAnimationFrame(loop);else{playing=false;btn.hidden=false;btn.textContent='↻'}}
+// soft "breath" sound made in the page (no external file)
+function whoosh(ctx,at,dur,f){const n=ctx.createBuffer(1,ctx.sampleRate*dur,ctx.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);
+ const s=ctx.createBufferSource();s.buffer=n;const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=0.7;const g=ctx.createGain();
+ g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(0.09,at+dur*0.45);g.gain.linearRampToValueAtTime(0,at+dur);s.connect(bp).connect(g).connect(ctx.destination);s.start(at)}
+btn.addEventListener('click',async()=>{
+ btn.hidden=true;playing=true;audio.currentTime=0;
+ try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const now=ctx.currentTime;whoosh(ctx,now+W.air,1.0,900);whoosh(ctx,now+W.lungs,1.1,520)}catch(e){}
+ try{await audio.play()}catch(e){}
+ t0=performance.now();loop()});
+</script>
+</body>
+</html>

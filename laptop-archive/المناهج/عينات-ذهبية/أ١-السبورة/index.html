@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عيّنة حركة: السبورة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Noto+Kufi+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient teacher at a real chalkboard, one idea at a time
+   IDEA: the Sudanese classroom blackboard; chalk writes itself while the narrator speaks
+   PICTURE: the board itself fills the stage; letters, circles and arrows are drawn stroke by stroke
+   COLOUR and TYPE: slate green-black board, white chalk, yellow for "مربوطة", sky blue for "مفتوحة"; Aref Ruqaa as chalk hand
+   LAYOUT: one 16:9 board centred (portrait on phones), controls under it */
+:root{color-scheme:light dark;--bg:light-dark(#e9e4d8,#141615);--ink:light-dark(#1f2420,#e8e6df);--board:#1f2a26;--chalk:#f3f1ea;--yel:#f6d04d;--sky:#7cc7f0;--grn:#8fdc8f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Kufi Arabic",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,12px)}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.2;margin:0 0 6px}
+.sub{margin:0 0 18px;opacity:.75;font-size:15px}
+.stage{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:
+ radial-gradient(120% 90% at 30% 20%,#2c3a35 0%,var(--board) 55%,#141b19 100%);
+ box-shadow:0 0 0 10px #6b4a2b,0 0 0 13px #4a321c,0 18px 40px rgba(0,0,0,.35)}
+@media(max-width:640px){.stage{aspect-ratio:9/14}}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:screen;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.smudge{position:absolute;inset:0;pointer-events:none;background:
+ radial-gradient(40% 25% at 70% 70%,rgba(255,255,255,.05),transparent 70%),radial-gradient(30% 20% at 25% 35%,rgba(255,255,255,.04),transparent 70%)}
+.t{position:absolute;font-family:"Aref Ruqaa",serif;color:var(--chalk);white-space:nowrap;filter:url(#chalk);
+ clip-path:inset(0 0 0 100%);transition:clip-path var(--d,1.1s) steps(var(--s,18)),opacity .6s}
+.t.on{clip-path:inset(0 0 0 0)}
+.t.fade{opacity:.18}.gone{opacity:0!important;transition:opacity .8s!important}
+.y{color:var(--yel)}.b{color:var(--sky)}.g{color:var(--grn)}
+svg.ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+svg.ink path{fill:none;stroke-linecap:round;stroke-linejoin:round;filter:url(#chalkp)}
+.fly{position:absolute;font-family:"Aref Ruqaa",serif;color:var(--chalk);filter:url(#chalk);opacity:0;
+ transition:transform 1s cubic-bezier(.3,.7,.2,1),opacity .4s;white-space:nowrap}
+.fly.show{opacity:1}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+button{font:600 16px "Noto Kufi Arabic",sans-serif;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#2a3a34;color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.prog{flex:1;height:6px;background:rgba(127,127,127,.25);border-radius:9px;overflow:hidden;min-width:120px}
+.prog i{display:block;height:100%;width:0;background:var(--yel)}
+.notes{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;font-size:15px}
+.notes div{padding:14px 16px;border-radius:12px;background:light-dark(#fff,#1d211f)}
+.notes b{display:block;margin-bottom:4px}
+.small{font-size:13px;opacity:.7;margin-top:14px}
+</style>
+<div class="wrap">
+ <h1>عيّنة حركة بأسلوب السبورة</h1>
+ <p class="sub">درس التاء المربوطة والمفتوحة، الصف الثاني. الطباشير بيكتب براهو، والدوائر والأسهم بتترسم قدّام الطفل، فكرة واحدة في المرة.</p>
+ <div class="stage" id="stage">
+  <div class="smudge"></div>
+  <svg width="0" height="0" style="position:absolute"><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter><filter id="chalkp" filterUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="4000"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter></svg>
+  <div id="layer"></div>
+  <svg class="ink" id="ink"></svg>
+ </div>
+ <div class="bar">
+  <button id="play">▶ شغّل</button>
+  <div class="prog"><i id="pg"></i></div>
+ </div>
+ <div class="notes">
+  <div><b>الصوت</b>كل خطوة مربوطة بمقطع من أصوات الدرس الاتولّدت. هنا العيّنة صامتة عشان تشوف الحركة براها.</div>
+  <div><b>المحتوى</b>من درس عربي التاني (د20): «ساحة» تاء مربوطة. الأمثلة التانية للتوضيح.</div>
+  <div><b>التنفيذ</b>كود بس، من غير فيديو: حجم الشاشة دي كلها أقل من ٢٠ كيلوبايت، وبتشتغل من غير نت.</div>
+ </div>
+ <p class="small">عيّنة للمقارنة، ما درس نهائي.</p>
+</div>
+<script>
+{
+const stage=document.getElementById('stage'),layer=document.getElementById('layer'),ink=document.getElementById('ink'),pg=document.getElementById('pg'),btn=document.getElementById('play');
+const P=()=>window.innerWidth<=640;            // portrait board on phones
+let timers=[],T0=0,raf=0;const TOTAL=26000;
+// place text: x,y in % of stage (right anchored for RTL), size in % of stage width
+function text(id,html,x,y,size,o={}){
+ const e=document.createElement('div');e.className='t '+(o.cls||'');e.id=id;e.innerHTML=html;
+ e.style.right=x+'%';e.style.top=y+'%';e.style.fontSize=`calc(${size} * var(--w))`;
+ if(o.d)e.style.setProperty('--d',o.d+'s');layer.appendChild(e);return e}
+function rel(el){const s=stage.getBoundingClientRect(),r=el.getBoundingClientRect();return{x:r.left-s.left,y:r.top-s.top,w:r.width,h:r.height}}
+function draw(d,color,width,dur){
+ const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('stroke',color);p.setAttribute('stroke-width',width);
+ ink.appendChild(p);const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;
+ p.getBoundingClientRect();p.style.transition=`stroke-dashoffset ${dur}s ease-in-out`;p.style.strokeDashoffset=0;return p}
+function circle(el,color){ // hand-drawn loop around an element
+ const b=rel(el),cx=b.x+b.w/2,cy=b.y+b.h*0.55,rx=Math.max(b.w*0.8,b.h*0.42)+10,ry=b.h*0.6;
+ const d=`M ${cx+rx*0.9} ${cy-ry*0.35} C ${cx+rx*1.05} ${cy+ry*0.9}, ${cx-rx*1.1} ${cy+ry*1.05}, ${cx-rx} ${cy} C ${cx-rx*0.95} ${cy-ry*1.1}, ${cx+rx*0.8} ${cy-ry*1.15}, ${cx+rx*1.05} ${cy-ry*0.1}`;
+ lastC={x:cx,y:cy+ry*1.05};return draw(d,color,3.2,0.9)}
+let lastC={x:0,y:0};
+function arrow(x1,y1,x2,y2,color){
+ const dx=x2-x1,dy=y2-y1,m=Math.hypot(dx,dy),ux=dx/m,uy=dy/m,h=14;
+ draw(`M ${x1} ${y1} Q ${(x1+x2)/2+uy*18} ${(y1+y2)/2-ux*18} ${x2} ${y2}`,color,3,0.6);
+ setTimeout(()=>draw(`M ${x2-ux*h+uy*h*0.6} ${y2-uy*h-ux*h*0.6} L ${x2} ${y2} L ${x2-ux*h-uy*h*0.6} ${y2-uy*h+ux*h*0.6}`,color,3,0.25),550)}
+function at(ms,fn){timers.push(setTimeout(fn,ms))}
+function reset(){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);layer.innerHTML='';ink.innerHTML='';
+ stage.style.setProperty('--w',stage.clientWidth/100+'px');pg.style.width='0'}
+function on(e){e.getBoundingClientRect();e.classList.add('on')}
+function run(){
+ reset();const p=P();
+ // layout tokens (percent of stage); phones stack the two words
+ const D={tY:6,ts:4.1,ws:10,fs:5.2,
+   a:{x:14,wY:16,lbY:56,nY:66},b:{x:60,wY:16,lbY:56,nY:66}};
+ const M={tY:4,ts:7.6,ws:21,fs:10.5,
+   a:{x:12,wY:10,lbY:34,nY:41},b:{x:12,wY:51,lbY:75,nY:82}};
+ const L=p?M:D;
+ const title=text('ti','التاء: مربوطة أم مفتوحة؟',p?10:30,L.tY,L.ts,{d:1.4});
+ const w1=text('w1','ساح<span id="ta1" class="y">ة</span>',L.a.x,L.a.wY,L.ws,{d:1.1});
+ const lb1=text('lb1','<span class="y">ة</span> مربوطة',L.a.x,L.a.lbY,L.fs,{cls:'y',d:.9});
+ const n1=text('n1','نقف عليها… نقرؤها هاءً',L.a.x-(p?4:6),L.a.nY,L.fs*0.72,{d:1.2});
+ const w2=text('w2','بي<span id="ta2" class="b">ت</span>',L.b.x,L.b.wY,L.ws,{d:0.9});
+ const lb2=text('lb2','<span class="b">ت</span> مفتوحة',L.b.x,L.b.lbY,L.fs,{cls:'b',d:.9});
+ const n2=text('n2','نقف عليها… تبقى تاءً',L.b.x-(p?4:4),L.b.nY,L.fs*0.72,{d:1.2});
+ const arr=(lb,col,dx)=>{const c=lastC,r=rel(lb),y2=r.y+r.h*0.28;if(y2-c.y>24)arrow(c.x,c.y+6,c.x+dx,y2,col)};
+ at(300,()=>on(title));
+ at(2200,()=>on(w1));
+ at(3800,()=>circle(document.getElementById('ta1'),'#f6d04d'));
+ at(4800,()=>arr(lb1,'#f6d04d',-10));
+ at(5600,()=>on(lb1));
+ at(7000,()=>on(n1));
+ at(9800,()=>on(w2));
+ at(11000,()=>circle(document.getElementById('ta2'),'#7cc7f0'));
+ at(12000,()=>arr(lb2,'#7cc7f0',10));
+ at(12800,()=>on(lb2));
+ at(14200,()=>on(n2));
+ // sorting: clear the board, two columns, words fly into place
+ const H1=p?20:22;
+ at(17000,()=>{[w1,w2,n1,n2,lb1,lb2].forEach(e=>e.classList.add('gone'));ink.querySelectorAll('path').forEach(q=>q.classList.add('gone'));});
+ at(17600,()=>{const W=stage.clientWidth,H=stage.clientHeight,x=W/2;
+   draw(`M ${x} ${H*(H1/100)} L ${x+3} ${H*0.8}`,'#f3f1ea',2.4,0.7);
+   on(text('h1','<span class="y">ة</span> مربوطة',p?8:16,H1,L.fs*0.95,{cls:'y',d:.8}));
+   on(text('h2','<span class="b">ت</span> مفتوحة',p?58:62,H1,L.fs*0.95,{cls:'b',d:.8}));});
+ const words=[['مدرسة','r'],['صوت','l'],['نخلة','r'],['بنت','l'],['شجرة','r'],['بيوت','l']];
+ words.forEach(([w,side],i)=>at(18600+i*800,()=>{
+   const W=stage.clientWidth,H=stage.clientHeight,e=document.createElement('div');e.className='fly';
+   const last=w.slice(-1),stem=w.slice(0,-1);e.innerHTML=stem+`<span class="${side=='r'?'y':'b'}">${last}</span>`;
+   e.style.fontSize=(L.fs*1.05*W/100)+'px';e.style.left=(W/2)+'px';e.style.top=(H*0.45)+'px';layer.appendChild(e);
+   const row=Math.floor(i/2),tx=(side=='r'?W*0.75:W*0.25)-W/2,ty=H*((H1+12)/100)+row*H*(p?0.13:0.15)-H*0.45;
+   requestAnimationFrame(()=>{e.classList.add('show');e.style.transform=`translate(-50%,0) translate(${tx}px,${ty}px)`});
+ }));
+ at(23600,()=>{const t=text('end','وجدتَ السرّ؟ قف… واسمع آخر الكلمة',p?5:24,p?89:85,L.fs*(p?0.68:0.9),{cls:'g',d:1.6});on(t)});
+ T0=performance.now();const tick=()=>{const k=Math.min(1,(performance.now()-T0)/TOTAL);pg.style.width=k*100+'%';if(k<1)raf=requestAnimationFrame(tick)};tick();
+ btn.textContent='↻ أعد';
+}
+btn.addEventListener('click',run);
+document.fonts.ready.then(run);
+let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(layer.children.length)run()},300)}).observe(stage);
+}
+</script>
+</body>
+</html>

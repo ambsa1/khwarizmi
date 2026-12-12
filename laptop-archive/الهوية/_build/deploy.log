@@ -1,0 +1,6 @@
+
+> khawarizmi-app@0.3.0 deploy
+> node tools/deploy.mjs
+
+pushed d21925d to main; waiting for GitHub Pages...
+LIVE: https://ambsa1.github.io/khwarizmi/

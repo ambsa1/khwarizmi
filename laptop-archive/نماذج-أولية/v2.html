@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نموذج خوارزمي</title>
+<style>
+  :root { --night: #1b2140; --night2: #262e57; --gold: #ffc94a; --glow: #ffe08a; --ink: #23263a; --card: #fffdf7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e4da; font-family: "Segoe UI", Tahoma, sans-serif; color: var(--ink); }
+  h1.page { text-align: center; margin: 18px 0 4px; font-size: 22px; }
+  p.page { text-align: center; margin: 0 0 18px; color: #6b6458; }
+  .row { display: flex; gap: 26px; justify-content: center; flex-wrap: wrap; padding: 0 12px 30px; }
+  .phone { width: 340px; height: 690px; border-radius: 34px; background: #111; padding: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .scr { width: 100%; height: 100%; border-radius: 26px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .cap { text-align: center; font-weight: 700; margin-top: 10px; }
+
+  /* الشاشة الرئيسية */
+  .home { background: radial-gradient(circle at 50% 20%, #3a4485 0%, var(--night) 70%); color: #fff; }
+  .stars-bg { position: absolute; inset: 0; background-image: radial-gradient(#fff 1px, transparent 1.5px); background-size: 38px 38px; opacity: .25; }
+  .logo { text-align: center; padding-top: 26px; position: relative; }
+  .logo h2 { margin: 6px 0 0; font-size: 30px; letter-spacing: 1px; color: var(--glow); text-shadow: 0 0 18px rgba(255,201,74,.6); }
+  .logo small { color: #c9cdf0; }
+  .siraj-big { width: 120px; height: 120px; margin: 0 auto; display: block; filter: drop-shadow(0 0 24px rgba(255,201,74,.45)); }
+  .who { text-align: center; color: #c9cdf0; margin: 6px 0 10px; position: relative; }
+  .kids { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 18px; position: relative; }
+  .kid { background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.15); border-radius: 20px; padding: 10px 6px 8px; text-align: center; }
+  .kid svg { width: 64px; height: 64px; }
+  .kid b { display: block; font-size: 18px; }
+  .kid span { font-size: 12px; color: var(--glow); }
+  .kid.new { border-style: dashed; grid-column: span 2; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; }
+
+  /* اختيار القسم */
+  .sections { background: linear-gradient(#26305f, #151a33); color: #fff; padding: 18px; gap: 16px; }
+  .sec-title { text-align: center; font-size: 20px; margin: 6px 0 2px; }
+  .door { border-radius: 26px; padding: 18px; display: flex; gap: 14px; align-items: center; min-height: 150px; position: relative; overflow: hidden; }
+  .door.code { background: linear-gradient(135deg, #3c7bd9, #6b4fd3); }
+  .door.pc { background: linear-gradient(135deg, #1fa58a, #2c7bb6); }
+  .door h3 { margin: 0 0 4px; font-size: 22px; }
+  .door p { margin: 0; font-size: 14px; opacity: .9; line-height: 1.6; }
+  .door .big { font-size: 56px; }
+  .lamps { display: flex; gap: 6px; margin-top: 8px; }
+  .lamps i { width: 14px; height: 14px; border-radius: 50%; background: #3b416d; display: inline-block; }
+  .lamps i.on { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+
+  /* شاشة المرحلة */
+  .level { background: linear-gradient(#2a3266, #1b2140 60%); }
+  .top { display: flex; align-items: center; gap: 8px; padding: 12px 14px; color: #fff; }
+  .top .t { flex: 1; font-weight: 700; }
+  .pill { background: rgba(255,255,255,.12); border-radius: 20px; padding: 4px 10px; font-size: 14px; display: flex; align-items: center; gap: 4px; }
+  .mission { margin: 0 14px; background: rgba(255,255,255,.1); color: #fff; border-radius: 14px; padding: 8px 10px; display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  .board { flex: 1; position: relative; }
+  .board svg { width: 100%; height: 100%; }
+  .prog { background: var(--card); border-radius: 22px 22px 0 0; padding: 10px 12px 14px; }
+  .prog .lbl { font-size: 12px; color: #8a8270; margin-bottom: 6px; }
+  .seq { display: flex; gap: 6px; direction: ltr; min-height: 58px; background: #f1ece1; border-radius: 14px; padding: 6px; align-items: center; }
+  .blk { width: 46px; height: 46px; border-radius: 12px; background: #4a8ef0; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 3px 0 #2c5fb0; }
+  .blk small { font-family: Consolas, monospace; font-size: 8px; opacity: .85; }
+  .blk.empty { background: transparent; box-shadow: none; border: 2px dashed #cfc5b0; }
+  .pal { display: flex; gap: 8px; margin-top: 10px; direction: ltr; }
+  .pal .blk { width: auto; flex: 1; height: 62px; font-size: 28px; }
+  .pal .blk small { font-size: 10px; }
+  .run { margin-top: 10px; display: flex; gap: 8px; }
+  .run b { flex: 1; background: #2fb36b; color: #fff; text-align: center; border-radius: 16px; padding: 12px; font-size: 20px; box-shadow: 0 4px 0 #1f7f4b; }
+  .run i { width: 52px; background: #ece5d6; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 20px; }
+</style>
+</head>
+<body>
+<h1 class="page">نموذج الشكل الجديد: خوارزمي</h1>
+<p class="page">ثلاث شاشات للتوضيح فقط. الألوان والتفاصيل تتحسّن في البناء.</p>
+
+<div class="row">
+  <!-- ١: الشاشة الرئيسية بوضع العائلة -->
+  <div>
+    <div class="phone"><div class="scr home">
+      <div class="stars-bg"></div>
+      <div class="logo">
+        <svg class="siraj-big" viewBox="0 0 120 120" id="sirajBig"></svg>
+        <h2>خوارزمي</h2>
+        <small>ساعد سراج يرجّع النور للمدينة</small>
+      </div>
+      <div class="who">من سيلعب اليوم؟</div>
+      <div class="kids" id="kids"></div>
+    </div></div>
+    <div class="cap">١. الشاشة الرئيسية (وضع العائلة)</div>
+  </div>
+
+  <!-- ٢: اختيار القسم -->
+  <div>
+    <div class="phone"><div class="scr sections">
+      <div class="sec-title">أهلاً منيب! وين نروح اليوم؟</div>
+      <div class="door code">
+        <span class="big">🤖</span>
+        <div><h3>البرمجة مع سراج</h3><p>برمج سراج عشان يرجّع النور لأحياء المدينة</p>
+          <div class="lamps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+      </div>
+      <div class="door pc">
+        <span class="big">💻</span>
+        <div><h3>عالم الكمبيوتر</h3><p>تعرّف على الكمبيوتر، تعلّم الكتابة، وكن آمناً في الإنترنت</p>
+          <div class="lamps"><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
+      </div>
+      <p style="text-align:center;color:#9aa1d0;font-size:13px;margin-top:auto">كل نقطة صفراء = حي نوّرته</p>
+    </div></div>
+    <div class="cap">٢. اختيار القسم</div>
+  </div>
+
+  <!-- ٣: مرحلة بالمنظور المائل -->
+  <div>
+    <div class="phone"><div class="scr level">
+      <div class="top"><span class="pill">→</span><span class="t">حي البداية · ٣</span><span class="pill">✨ ٢/٣</span><span class="pill">💡</span></div>
+      <div class="mission"><svg viewBox="0 0 120 120" width="34" height="34" id="sirajMini"></svg>
+        <span>اجمع الشرارات الثلاث، ثم أوصلني للمصباح لأُضيئه!</span></div>
+      <div class="board"><svg id="iso" viewBox="0 0 320 300"></svg></div>
+      <div class="prog">
+        <div class="lbl">برنامجي</div>
+        <div class="seq">
+          <div class="blk">⬆<small>up()</small></div>
+          <div class="blk">⬆<small>up()</small></div>
+          <div class="blk" style="background:#f0a23a;box-shadow:0 3px 0 #b8751f">⬅<small>left()</small></div>
+          <div class="blk empty"></div>
+        </div>
+        <div class="pal">
+          <div class="blk">⬆<small>up()</small></div>
+          <div class="blk">⬇<small>down()</small></div>
+          <div class="blk" style="background:#f0a23a;box-shadow:0 3px 0 #b8751f">⬅<small>left()</small></div>
+          <div class="blk" style="background:#f0a23a;box-shadow:0 3px 0 #b8751f">➡<small>right()</small></div>
+        </div>
+        <div class="run"><b>▶ شغّل</b><i>👣</i><i>↶</i></div>
+      </div>
+    </div></div>
+    <div class="cap">٣. المرحلة: عالم مجسّم، وأسهم بسيطة للصغار</div>
+  </div>
+</div>
+
+<script>
+// سراج: روبوت صغير في راسه مصباح. color = لون جسمه (كل طفل يختار لونه)
+function siraj(color, lit) {
+  const glow = lit ? '<circle cx="60" cy="14" r="16" fill="#ffe08a" opacity=".35"/>' : '';
+  return `${glow}
+    <rect x="56" y="18" width="8" height="12" rx="2" fill="#9aa3b8"/>
+    <circle cx="60" cy="14" r="9" fill="${lit ? '#ffd34d' : '#8f8a73'}" stroke="#e0a91f" stroke-width="2"/>
+    <rect x="22" y="28" width="76" height="58" rx="26" fill="${color}" stroke="rgba(0,0,0,.25)" stroke-width="3"/>
+    <rect x="32" y="40" width="56" height="34" rx="16" fill="#e9f3ff"/>
+    <ellipse cx="48" cy="57" rx="7" ry="8" fill="#1d2433"/><ellipse cx="72" cy="57" rx="7" ry="8" fill="#1d2433"/>
+    <circle cx="50" cy="54" r="2.5" fill="#fff"/><circle cx="74" cy="54" r="2.5" fill="#fff"/>
+    <path d="M52 68 Q60 74 68 68" stroke="#1d2433" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="38" y="86" width="44" height="22" rx="10" fill="${color}" stroke="rgba(0,0,0,.25)" stroke-width="3"/>
+    <circle cx="60" cy="97" r="4" fill="#ffd34d"/>
+    <rect x="14" y="48" width="10" height="22" rx="5" fill="${color}"/><rect x="96" y="48" width="10" height="22" rx="5" fill="${color}"/>`;
+}
+document.getElementById('sirajBig').innerHTML = siraj('#4f8ef0', true);
+document.getElementById('sirajMini').innerHTML = siraj('#4f8ef0', true);
+
+const kids = [['منيب', '٩ سنين', '#4f8ef0'], ['حنين', '٧ سنين', '#e46aa6'], ['محمد', '٥ سنين', '#2fb36b'], ['عمران', '٣ سنين', '#f0a23a']];
+document.getElementById('kids').innerHTML = kids.map(([n, a, c]) =>
+  `<div class="kid"><svg viewBox="0 0 120 120">${siraj(c, true)}</svg><b>${n}</b><span>⭐ مستكشف</span></div>`).join('') +
+  '<div class="kid new">＋ لاعب جديد</div>';
+
+// اللوحة بالمنظور المائل
+const W = 54, H = 27, D = 12, ox = 160, oy = 70;
+const grid = ['..s..', '.#.#.', 's...L', '.#..s', 'R....'];
+const pt = (x, y) => [ox + (x - y) * W / 2, oy + (x + y) * H / 2];
+let g = '';
+for (let s = 0; s < 9; s++) for (let y = 0; y < 5; y++) { const x = s - y; if (x < 0 || x > 4) continue;
+  const [cx, cy] = pt(x, y), c = grid[y][x];
+  const top = (x + y) % 2 ? '#7fae5a' : '#8cbb64';
+  g += `<polygon points="${cx},${cy} ${cx + W / 2},${cy + H / 2} ${cx},${cy + H} ${cx - W / 2},${cy + H / 2}" fill="${top}"/>`;
+  g += `<polygon points="${cx - W / 2},${cy + H / 2} ${cx},${cy + H} ${cx},${cy + H + D} ${cx - W / 2},${cy + H / 2 + D}" fill="#5b7f3f"/>`;
+  g += `<polygon points="${cx + W / 2},${cy + H / 2} ${cx},${cy + H} ${cx},${cy + H + D} ${cx + W / 2},${cy + H / 2 + D}" fill="#4a6a33"/>`;
+  const mx = cx, my = cy + H / 2;
+  if (c === '#') g += `<g transform="translate(${mx - 16},${my - 34})"><rect x="0" y="12" width="32" height="26" rx="4" fill="#8a6a4a"/><polygon points="0,12 16,2 32,12 16,20" fill="#a98560"/><rect x="0" y="12" width="32" height="26" rx="4" fill="none" stroke="#5e4630" stroke-width="2"/></g>`;
+  if (c === 's') g += `<g transform="translate(${mx},${my - 12})"><circle r="11" fill="#ffe08a" opacity=".35"/><path d="M0,-8 L3,-2 L9,0 L3,2 L0,8 L-3,2 L-9,0 L-3,-2Z" fill="#ffd34d"/></g>`;
+  if (c === 'L') g += `<g transform="translate(${mx - 6},${my - 58})"><rect x="4" y="18" width="4" height="40" fill="#444b66"/><rect x="-2" y="4" width="16" height="16" rx="4" fill="#6c7393"/><rect x="1" y="7" width="10" height="10" rx="2" fill="#3d4260"/></g>`;
+  if (c === 'R') g += `<g transform="translate(${mx - 22},${my - 44}) scale(.37)">${siraj('#4f8ef0', true)}</g>`;
+}
+document.getElementById('iso').innerHTML = g;
+</script>
+</body>
+</html>

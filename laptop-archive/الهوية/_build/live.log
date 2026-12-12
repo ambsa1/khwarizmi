@@ -1,0 +1,55 @@
+PASS  opens offline after first visit
+PASS  bundled fonts available offline  [true,true,true,true]
+PASS  entry: no text under 18px
+PASS  guest: no text under 18px
+PASS  new player: grade cards with a kindergarten button, then all six boy pictures in a scrolling strip that starts on one of his age (grade 3)  {"pics":6,"on":"g3.webp","offCentre":0,"scrolls":true} 
+PASS  guest wizard reaches the map first, then today's journey from the dock
+PASS  path: no text under 18px
+PASS  lesson: no text under 18px
+PASS  a real lesson plays through and builds its house  6 steps, lamps 0 -> 1
+PASS  journey layout clean at 360x800
+PASS  journey layout clean at 393x873
+PASS  journey layout clean at 800x360
+PASS  journey layout clean at 1366x768
+PASS  3D window renders frames  fps=60
+PASS  progress survives closing and reopening  houses 2 -> 2
+PASS  older data shape is migrated on load  schema 1, houses 3
+PASS  corrupted data recovers from the last good copy  houses 3
+PASS  backup restores on another browser  اترجع تقدّم 1 من الأطفال. houses 3 -> 3
+PASS  v2 progress is archived and translated, never shown in the public parents corner  translated 1, raw copies 1
+PASS  "new guest" shows the open courtyard door picture (not a plain plus)  {"src":"new.webp","loaded":true,"plus":false}
+PASS  secret gates are silent: no ring while holding, a short hold does nothing  ring 0
+PASS  desktop: one tap on the lock opens the parents corner across the full width  width 1366px
+PASS  back buttons sit top right and match the browser back (pages and modals)  right edge 1334, entry true, sheet closed true, path true
+PASS  the background carries the heritage icons (whole, none cut at an edge): all four regions on "who is playing?", the own region of the world on the journey  {"entryBd":{"region":"all","tile":"url(\"https://ambsa1.github.io/khwarizmi/art/heritage/all.webp\")","icons":38,"cut":0},"pathBd":{"region":"east","tile":"url(\"https://ambsa1.github.io/khwarizmi/art/heritage/east.webp\")","icons":38,"cut":0}}
+PASS  a guest can be removed from "who is playing?" after a confirmation  1 -> 0
+PASS  a finished world: full ink stamp with its date, and a certificate with the child picture, name and the stamp  {"doneStamp":{"done":true,"status":"مكتمل٢٠ نوفمبر ٢٠٢٦"},"cert":{"has":true,"line":"يُمنح البطل ضيف (الصف ٣) هذه الشهادة تقد","skills":37,"save":true,"name":"ضيف","imgs":["g3.webp","kassala.webp"],"loaded":2}}
+PASS  map: no text under 18px
+PASS  locked world explains itself  إنت كبرت على الساقية!
+PASS  open world travels to its path (subject in the top bar)  ألعاب الذكاء
+PASS  passport: no text under 18px
+PASS  school: Siraj at the chalkboard and the books of the child's grade (grade 3: 7 books), four tabs  {"books":7,"board":true,"tabs":4,"title":"كتب الصف التالت ٧ كتب"} 
+PASS  the new guest picture, name and grade carry into the top bar and the passport; six stamps; nothing under the bottom bar  {"guestPill":{"label":"سامي: غيّر اللاعب","img":"g3.webp","loaded":true},"pp":{"mrz":2,"text":"جواز المستكشف\nرحلة خوارزمي في السودان\nالاسم\nسامي\nالصف\nالصف ٣","photo":"g3.webp","stamps":6,"loaded":6,"clear":59}}
+PASS  a downloaded world opens with no internet  3D online 1, offline 1, fps 60
+PASS  a world missing from the device says it needs internet once  العالم دا محتاج إنترنت أول مرة بس.
+PASS  app code under 600 KB compressed  385 KB
+PASS  every world under 6 MB  kassala 3.16 MB, marra 2.19 MB, meroe 0.65 MB, mogran 1.11 MB, saqiya 1.39 MB, suakin 0.69 MB
+PASS  low tier: at most 80 draw calls (all worlds)  kassala 75/148k/30fps, saqiya 47/132k/29fps, mogran 48/67k/30fps, suakin 56/60k/30fps, meroe 45/49k/30fps, marra 50/138k/30fps
+PASS  low tier: at most 150,000 triangles (all worlds)  kassala 75/148k/30fps, saqiya 47/132k/29fps, mogran 48/67k/30fps, suakin 56/60k/30fps, meroe 45/49k/30fps, marra 50/138k/30fps
+PASS  desktop: menu pages are a centred modal with the version line in view  version bottom 554, modal centre 683,384
+PASS  developer gate: hidden gesture, wrong code refused, right code opens the panel  الرمز ما اتطابق.
+PASS  developer panel: active / archive tabs, live Claude Code prompt, desktop width  prompt 64 chars, body 1366px
+PASS  family hidden before the code
+PASS  family page opens by holding Siraj 2.5 s; the code field sits in the top half  field at 208px
+PASS  wrong code is refused
+PASS  activation word (with or without hamza) -> the parents create + confirm a personal code  الكودين ما متطابقين. اكتبوه تاني.
+PASS  family mode shows only the four children (no guests, no new-player card)
+PASS  family mode shows four children with portraits  cards=4 portraits=4
+PASS  reopened app: family closed, asks the personal code directly, then shows the four
+PASS  neither the activation word, the personal code nor the open key is stored
+PASS  family mode: the parents corner is «بيتنا» with the family picture and four children cards  title بيتنا, cards 4, picture 1, overflow 0
+PASS  «بيتنا» uses the warm sand and gold palette (cream cards, sand page)  {"card":"rgb(250, 242, 225)","page":"radial-gradient(circle at 82% 22%, rgba(255, 182, 39, 0.3), rgba(0, 0, 0, 0) 36%), radial-gradient(circle at 6% 92%, rgba(123, 97, 201, 0.16), rgba(0, 0, 0, 0) 40%), radial-gradient(circle at 50% 118%, rgba(201, 150, 60, 0.22), rgba(0, 0, 0, 0) 46%), linear-gradient(165deg, rgb(247, 237, 218) 0%, rgb(242, 227, 200) 52%, rgb(234, 213, 178) 100%)"}
+PASS  v2 progress is linked to a child only inside the unlocked family page  اتربط التقدّم القديم.
+PASS  no page errors
+
+53/53 passed
