@@ -1,5 +1,5 @@
 // Readable Eastern Arabic numbers for 7-8 year olds (review items 43, 44), for every screen (HTML) and figure (SVG):
-//  - the zero «٠» is a tiny dot in every font of the app, so ١٠٠٠ read as «ا•••»: each ٠ is drawn bigger (1.4em) and set
+//  - the zero «٠» is a tiny dot in every font of the app, so ١٠٠٠ read as «ا•••»: each ٠ is drawn bigger (1.9em) and set
 //    back on the middle of the digits; a number gets a little letter-spacing so ١١ and ١٠٠٠ separate clearly;
 //  - the comparison signs < > = are never text (right-to-left text mirrors < and >, so the same card showed both shapes):
 //    they are drawn as one path whose open side faces the bigger number, with a spoken name for screen readers.
@@ -95,7 +95,7 @@ export function Num({ text }: { text: string }) { return <>{numNodes(text).map((
 /** How far the bigger zero is set down (fraction of the text size) so it sits on the middle of the digits; measured on
  *  the figure font (Baloo Bhaijaan 2: the dot's centre is 0.33 em above the baseline, the digits' middle 0.31 em).
  *  The zero tspan is aligned on the alphabetic baseline, so the result does not depend on the font's ascent/descent. */
-const Z = { scale: 1.4, shift: 0.15, spacing: 0.07 };
+const Z = { scale: 1.9, shift: 0.317, spacing: 0.07 };
 
 /** text for an SVG <text>: digit runs spaced, zeros as bigger tspans; other children pass through unchanged */
 export function svgDigits(children: ReactNode, size: number): ReactNode {

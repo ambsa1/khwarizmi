@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 import { useApp, useProfile } from '../state/store';
 import { back } from '../ui/nav';
 import { bookUrl, g, useProgress } from '../school/book';
-import { Num } from '../school/digits';
+import { Num, numNodes } from '../school/digits';
 import { Sfx } from '../school/sfx';
 import { useMastery, recordOf, statesOf, newLessonGate, GATE_MESSAGE, clock } from '../school/masteryStore';
 import { LEVEL_NAMES, examUnlocked } from '../school/mastery';
@@ -102,7 +102,7 @@ export function CBook() {
                 <button key={s.id} className={'cb-stage exam' + (e.best != null ? ' done' : e.open && s.built ? ' next' : '') + (s.built ? '' : ' soon') + (locked ? ' locked' : '')}
                   aria-label={locked ? `${s.name}، مقفول` : undefined} onClick={() => open(i)}>
                   <span className="cb-num" aria-hidden>★</span>
-                  <span className="cb-name">{s.name}</span>
+                  <span className="cb-name">{numNodes(s.name)}</span>
                   {e.best != null && <span className="cb-level l2"><Num text={AR(Math.round(e.best * 100))} />٪</span>}
                   {locked && <Lock />}
                 </button>
@@ -119,7 +119,7 @@ export function CBook() {
             return (
               <button key={s.id} className={cls} aria-label={locked ? `${s.name}، مقفول` : undefined} onClick={() => open(i)}>
                 <span className="cb-num" aria-hidden>{s.kind === 'explain' ? '▶' : <Num text={AR(li + 1)} />}</span>
-                <span className="cb-name">{s.name}</span>
+                <span className="cb-name">{numNodes(s.name)}</span>
                 {state && state.level > 0 && <span className={'cb-level l' + state.level}>{LEVEL_NAMES[state.level]}</span>}
                 {state?.review && <span className="cb-review">راجعني</span>}
                 {s.kind === 'explain' && done && <span className="cb-level l1">{g('{شاهدتَه|شاهدتِه}', p.gender)}</span>}

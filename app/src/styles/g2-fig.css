@@ -4,7 +4,7 @@
 /* a number: a little air between its digits (١١ and ١٠٠٠ separate), never broken across lines */
 .g2-num { letter-spacing: .07em; white-space: nowrap; unicode-bidi: isolate; }
 /* the zero is a tiny dot in every font: drawn 1.4× bigger and set back down on the middle of the digits */
-.g2-num .g2-z { font-size: 1.4em; line-height: 0; position: relative; top: .09em; }
+.g2-num .g2-z { font-size: 1.9em; line-height: 0; position: relative; top: .167em; }
 
 /* the comparison sign (drawn, never a mirrored text glyph): 1em, follows the text colour */
 .g2-sign { display: inline-flex; align-items: center; vertical-align: -.12em; margin: 0 .12em; }
