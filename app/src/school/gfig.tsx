@@ -273,6 +273,8 @@ function Groups({ f, tap, h }: { f: Extract<Fig, { k: 'groups' }>; tap: (t: stri
   // what stands above the picture (cookies on a flat tray, pencils in a box) counts in its height (× the picture's width)
   const ext = f.inner === 'cookies' ? 0.38 : f.inner === 'pencils' ? 0.27 / r : 0;
   const iw = Math.min(cw * 0.86, (ch - lab) * 0.9 / (1 / r + ext)), ih = iw / r, up = ext * iw;
+  // merged: the holders pile up into one tall stack in the middle, the number under it
+  const stackStep = Math.min(ih * 0.32, Math.max(8, (bottom - top - 150 - ih * 1.25) / Math.max(1, f.n - 1)));
   const order = [...f.on].sort((a, b) => a - b);     // running totals follow the holders' places (right to left), whatever was opened first
   return (
     <g>
@@ -284,9 +286,9 @@ function Groups({ f, tap, h }: { f: Extract<Fig, { k: 'groups' }>; tap: (t: stri
         const k = order.indexOf(i);
         return (
           <Tap key={i} on={canTap} name={`${nm(f.img)} ${AR(i + 1)}`} act={() => tap('g' + i)} ring={[x - 8, y - 8 - up, iw + 16, ih + 16 + up]} data-i={i}
-            animate={f.merged ? { x: 400 - cx, y: (top + bottom) / 2 - 40 - cy, scale: 0.55, opacity: 0.9 } : { x: 0, y: 0, scale: 1, opacity: f.on.length && !open && !canTap ? 0.55 : 1 }}
+            animate={f.merged ? { x: 400 - cx, y: bottom - 150 - ih * 0.7 - cy - i * stackStep, scale: 1.25, opacity: 1 } : { x: 0, y: 0, scale: 1, opacity: f.on.length && !open && !canTap ? 0.55 : 1 }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: f.merged ? i * 0.04 : 0 }}>
-            <rect x={x - 6} y={y - 6 - up} width={iw + 12} height={ih + 12 + up} rx={16} fill={open ? 'rgba(255,194,74,.16)' : 'transparent'} />
+            <rect x={x - 6} y={y - 6 - up} width={iw + 12} height={ih + 12 + up} rx={16} fill={open && !f.merged ? 'rgba(255,194,74,.16)' : 'transparent'} />
             <Glow x={x - 8} y={y - 8 - up} w={iw + 16} h={ih + 16 + up} on={canTap} />
             <Thing img={f.img} x={x} y={y} w={iw} h={ih} />
             {f.inner === 'oranges' && Array.from({ length: f.per }, (_, j) => {
@@ -747,7 +749,7 @@ function Scale({ f, tap }: { f: Extract<Fig, { k: 'scale' }>; tap: (t: string) =
       <motion.line x1={lx} y1={ly} x2={rx} y2={ry} stroke="#8C6A3A" strokeWidth={12} strokeLinecap="round" initial={false} animate={{ x1: lx, y1: ly, x2: rx, y2: ry }} />
       <circle cx={cx} cy={cy} r={14} fill={FC.gold} />
       {pan(1, a, 0)}{pan(-1, b, 1)}
-      {a && b && <motion.g {...pop}><T x={400} y={456} s={44} c={FC.tenText}>=</T></motion.g>}
+      {a && b && <motion.g {...pop}><circle cx={400} cy={78} r={38} fill="#fff" stroke={FC.ten} strokeWidth={4} /><T x={400} y={78} s={54} c={FC.tenText}>=</T></motion.g>}
     </g>;
   }
   const obj = f.obj, r = obj ? RATIO[obj] : 1, ow = obj === 'ring' ? 150 : 200, oh = ow / r;

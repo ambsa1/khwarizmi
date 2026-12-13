@@ -107,6 +107,7 @@
 .ccard.glow { border-color: var(--c-gold); animation: cglow 1.2s ease-in-out infinite; }
 .ccard.one-line { white-space: nowrap; overflow-wrap: normal; font-size: min(28px, 6.4vw); padding-inline: 6px; }
 .ccard.long-word { overflow-wrap: normal; font-size: min(26px, 5.6vw); padding-inline: 4px; }
+.ccard.one-line.long-eq { font-size: min(24px, 5vw); padding-inline: 4px; }
 .ccard.faded { opacity: .35; }
 .ccard.off { opacity: .45; }
 @keyframes cglow { 50% { box-shadow: 0 0 0 6px rgba(226, 169, 59, .3), 0 3px 0 #E3C88E; } }
@@ -186,6 +187,7 @@
   .cards.n4 { --n: 2; }
   .ccard.one-line { font-size: 26px; }
   .ccard.long-word { font-size: 24px; }
+  .ccard.one-line.long-eq { font-size: 24px; }
   .cl-action { border-top: 0; background: none; padding: 16px 0 0; min-height: 68px; }
   /* nothing in the question block (the start of an exam, a result, the end of a lesson): the picture area takes the whole
      width and the button sits under it */

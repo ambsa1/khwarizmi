@@ -50,7 +50,9 @@ export function Cards({ book, cards, gender, selected, onSelect, onAnswer, numer
 }
 
 /** a short equation or an amount («٨ × ٢ = ١٦», «٨ جنيهات») stays on one line; one long word steps down instead of breaking */
-const fit = (t: string) => (t.length <= 14 && /[×÷=+−]|^[٠-٩]+ \S+$/.test(t) ? ' one-line' : /^\S{9,}$/.test(t) ? ' long-word' : '');
+// an equation stays on one line (smaller when long); an amount stays on one line when short, otherwise the word goes under the number
+const fit = (t: string) => (t.length <= 14 && /[×÷=+−]/.test(t) ? ' one-line' + (t.length > 10 ? ' long-eq' : '')
+  : t.length <= 10 && /^[٠-٩]+ \S+$/.test(t) ? ' one-line' : /^\S{9,}$/.test(t) || /^[٠-٩]+ \S+$/.test(t) ? ' long-word' : '');
 /** a card's face: a drawn sign (named for screen readers), a small picture, or the words with readable numbers */
 function cardFace(text: string, gender: 'm' | 'f') {
   const pic = cardPic(text);

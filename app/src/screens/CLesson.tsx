@@ -93,6 +93,14 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
   const easier = useRef(false);    // this asking dropped to two cards
   const roundIntro = useRef(false); // «جولة الإتقان» is said once, before its first question
   const onSackRef = useRef<(i: number) => void>(() => {});
+  // developer review only (?dev=1&tap=ms): touches the sacks one after another, to walk the discovery
+  useEffect(() => {
+    const q = new URLSearchParams(location.search), ms = q.get('dev') === '1' ? +(q.get('tap') ?? 0) : 0;
+    if (!(ms >= 300)) return;
+    let k = 0;
+    const t = setInterval(() => onSackRef.current(k++ % 10), ms);
+    return () => clearInterval(t);
+  }, []);
   const say = (ids: (string | null)[], delay = 500) => wait(delay).then(() => Voice.say(BOOK, ids.filter(Boolean) as string[], gender));
   const show = (ls: Line[], cs: CardView[] = [], act: typeof action = null) => { setLines(ls); setCards(cs); setSel(null); setAction(act); };
   const asCards = (cs: Card[], prefix: string) => shuffle(cs.map((c, i) => ({ key: prefix + i, text: c.text, id: c.id })));
