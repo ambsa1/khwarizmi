@@ -8,5 +8,5 @@
 // the real phone layout (media queries inside the frame use its own width).
 const p = new URLSearchParams(location.search), f = document.getElementById('f');
 f.width = +(p.get('w') || 360); f.height = +(p.get('h') || 780);
-f.src = '../?' + (p.get('q') || '');
+f.src = '../?' + (p.get('q') || '').replace(/^\?/, '');
 </script></body></html>
