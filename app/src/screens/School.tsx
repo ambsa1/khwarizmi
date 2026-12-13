@@ -45,7 +45,7 @@ export function School() {
   const grade = p.grade ?? (p.kind === 'family' ? Math.min(6, Math.max(1, p.age - 6)) : 1);
   const books = ((BOOKS as Record<string, Book[]>)[String(grade)] ?? []);
   const kg = p.grade == null && p.kind === 'guest';
-  const title = kg ? 'كتب الصف الأول (لما تدخل المدرسة)' : `كتب ${gradeName(grade)}`;
+  const title = kg ? say(p, 'كتب الصف الأول (لما تدخل المدرسة)', 'كتب الصف الأول (لما تدخلي المدرسة)') : `كتب ${gradeName(grade)}`;
   return (
     <div className="screen sand has-rail school">
       <div className="main col grow scroll school-main">

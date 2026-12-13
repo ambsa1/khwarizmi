@@ -12,6 +12,7 @@ import { createD01Stage, COL } from '../explainer/scenes/g2-math/d01-stage';
 import { AR } from '../explainer/core';
 import { BOOK_ID, D01, type Card, type ChallengeQ } from '../school/curriculum/g2-math';
 import { Cards, Say, type CardView, type Line } from '../school/cui';
+import { Num } from '../school/digits';
 import { Voice, loadVoiceIndex } from '../school/voice';
 import { Sfx } from '../school/sfx';
 import { g } from '../school/book';
@@ -350,14 +351,14 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
         {!done && <StageView scene={stage.scene} clock={clock} label="دكّان التمر" />}
         {done && (
           <motion.div className="cl-done" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
-            <div className="cl-done-mark">{AR(100)}</div>
+            <div className="cl-done-mark"><Num text={AR(100)} /></div>
             <p className="cl-done-line">{g(wrongs.current || !firstTryAll.current ? D01.praiseRetry : D01.praise, gender)}</p>
-            <p className="cl-done-learned">{g('{تعلّمتَ|تعلّمتِ}: عشر عشرات تساوي مئة، ونعدّ بالعشرات حتى ١٠٠.', gender)}</p>
+            <p className="cl-done-learned"><Num text={g('{تعلّمتَ|تعلّمتِ}: عشر عشرات تساوي مئة، ونعدّ بالعشرات حتى ١٠٠.', gender)} /></p>
           </motion.div>
         )}
       </main>
       <section className="cl-panel" aria-live="polite">
-        {prediction && phase.k === 'puzzle' && <p className="cl-note">{g('{توقّعتَ|توقّعتِ}: ', gender)}{prediction}</p>}
+        {prediction && phase.k === 'puzzle' && <p className="cl-note">{g('{توقّعتَ|توقّعتِ}: ', gender)}<Num text={prediction} /></p>}
         {lines.map((l, i) => <Say key={i + (l.id ?? l.text)} book={BOOK} line={l} gender={gender} kind={i === lines.length - 1 && lines.length > 1 && cards.length === 0 ? 'big' : 'q'} />)}
         {showCards.length > 0 && (
           <Cards book={BOOK} cards={showCards} gender={gender} selected={sel} numeric={showCards.every(c => /^[٠-٩]+$/.test(c.text))}

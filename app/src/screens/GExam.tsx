@@ -1,7 +1,7 @@
 // The exams of الصف الثاني · الرياضيات (examPlan, owner decision 2026-12-13): the first exam asks one question from each of
 // the 11 lessons of trip 1; the second (final) asks one from each of the 11 lessons of trip 2 and one review question
 // from trip 1 (the weakest lesson / the one asked longest ago: reviewRotation), last. The questions of a lesson are its
-// exam-bank questions and its review-bank questions, minus any that repeat one of its challenge questions word for word;
+// exam-bank questions and its review-bank questions, minus any that repeat a question of the lesson itself word for word;
 // a question the child has not seen comes first, otherwise the one seen longest ago (pickExam), so a retake does not
 // repeat the last sitting while the lesson has another. Every question and card is read aloud (grade 2). No right/wrong
 // during the exam; a short rest after question 6; at the end, the score, the lessons to review («راجعني» comes from the
@@ -14,6 +14,7 @@ import { AR } from '../explainer/core';
 import { BOOK_ID, D01, GRADE, LESSONS, LESSON_NAMES } from '../school/curriculum/g2-math';
 import { loadLessons, type ExamQ, type GData } from '../school/curriculum/g2-data';
 import { Cards, Say, type CardView, type Line } from '../school/cui';
+import { Num } from '../school/digits';
 import { GFig, examFig, type Fig } from '../school/gfig';
 import { Voice, loadVoiceIndex } from '../school/voice';
 import { Sfx } from '../school/sfx';
@@ -26,6 +27,9 @@ const BOOK = BOOK_ID;
 const L = (id: string | null, text: string): Line => ({ id, text });
 const START = L('ث-امتحان-بداية', 'نبدأ الامتحان. نقرأ كل سؤال جيدًا.');
 const REVIEW = L('ث-امتحان-راجع', 'اقتربنا كثيرًا! نراجع هذه الدروس، ثم نحاول مرة أخرى.');
+// below half the questions «اقتربنا كثيرًا» would not be true: a plain line, text only (no clip says it)
+const REVIEW_LOW = L(null, 'نراجع هذه الدروس معًا، ثم نحاول مرة أخرى.');
+const NEAR = 0.5;
 const MISSED = L('ث-امتحان-مراجعة-غلط', 'نراجع الأسئلة التي احتاجت مساعدة.');
 const LIT = L('ث-الجواب', 'هذا هو الجواب الصحيح.');   // the recorded phrase, said under the lit card in the review
 // the pass line of each exam: the first is half the book, the second the whole book
@@ -49,20 +53,20 @@ export function countAr(n: number, w: { one: string; two: string; few: string; m
 }
 const QUESTIONS = { one: 'سؤال', two: 'سؤالان', few: 'أسئلة', many: 'سؤالًا' };
 
-/** question text compared without spaces, punctuation, marks or the blank's shape */
-const norm = (t: string) => t.replace(/_{2,}/g, '□').replace(/[\u064B-\u0652\u0640\s.,،؛:؟?!…«»"'()\-]/g, '');
+/** question text compared without spaces, punctuation, marks or the blank's shape (a blank at the end = «…:») */
+const norm = (t: string) => t.replace(/_{2,}/g, '□').replace(/[\u064B-\u0652\u0640\s.,،؛:؟?!…«»"'()\-]/g, '').replace(/□$/, '');
 
-/** every question a lesson may ask in an exam: its exam-bank and review-bank questions, none that repeats a challenge question */
+/** every question a lesson may ask in an exam: its exam-bank and review-bank questions, none that the lesson itself asks (challenge, extra, prediction, recall) */
 export function examPool(d: GData): ExamQ[] {
   const challenge = new Map<string, Set<string>>([[D01.id, new Set(D01.challenge.map(q => norm(q.q.text)))]]);
   for (const l of d.lessons) challenge.set(l.id, new Set(l.challenge.map(q => norm(q.q.text))));
   // the optional extra question is lesson practice too: never an exam question
   for (const l of d.lessons) if (l.extra?.q?.text) challenge.get(l.id)!.add(norm(l.extra.q.text));
   challenge.get(D01.id)!.add(norm(D01.extra.q.text));
-  // د01 is built by hand: its recall questions (recorded) join its exam bank, so its exam question can vary
-  const d01: ExamQ[] = [D01.recall.core, D01.recall.missing].map(r => ({ qid: r.qid, lesson: D01.id, form: 'مراجعة',
-    q: r.q, cards: r.cards.map(c => ({ text: c.text, id: c.id, right: !!c.right })) as ExamQ['cards'] }));
-  const all: ExamQ[] = [...d.exam, ...d01, ...d.lessons.flatMap(l => l.bank.map(b => ({ qid: b.qid, lesson: l.id, form: 'مراجعة', q: b.q, cards: b.cards, examSkip: b.examSkip })))]
+  // the prediction and the recall questions are asked in the lesson too: never an exam question either
+  for (const l of d.lessons) [l.predict?.q?.text, l.recall?.missing?.q?.text].forEach(t => { if (t) challenge.get(l.id)!.add(norm(t)); });
+  [D01.predict.q.text, D01.recall.core.q.text, D01.recall.missing.q.text].forEach(t => challenge.get(D01.id)!.add(norm(t)));
+  const all: ExamQ[] = [...d.exam, ...d.lessons.flatMap(l => l.bank.map(b => ({ qid: b.qid, lesson: l.id, form: 'مراجعة', q: b.q, cards: b.cards, examSkip: b.examSkip })))]
     .filter(q => !q.examSkip);
   const seen = new Set<string>();
   return all.filter(q => {
@@ -123,7 +127,7 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
       if (phase.k === 'result') {
         const s = answers.current.filter(a => a.right).length / answers.current.length;
         if (s >= RULES.bronze) Sfx.play('exam-pass');
-        else await speak([REVIEW.id]);
+        else if (s >= NEAR) await speak([REVIEW.id]);
       }
       if (phase.k === 'missed') {
         const a = answers.current.filter(x => !x.right)[phase.j];
@@ -194,16 +198,16 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
         {(phase.k === 'q' || phase.k === 'missed') && fig && <GFig fig={phase.k === 'missed' ? solvedFig(fig, q!.cards.find(c => c.right)?.text) : fig} label={head} />}
         {phase.k !== 'q' && phase.k !== 'missed' && (
           <motion.div className="cl-done" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}>
-            {phase.k === 'intro' && <><div className="cl-done-mark">{AR(total)}</div><p className="cl-done-line">{intro}</p></>}
+            {phase.k === 'intro' && <><div className="cl-done-mark"><Num text={AR(total)} /></div><p className="cl-done-line"><Num text={intro} /></p></>}
             {/* «٦ من ١١» in words (a slash read as a fraction) */}
-            {phase.k === 'rest' && <><div className="cl-done-mark ge-count">{`${AR(REST_AFTER)} من ${AR(total)}`}</div><p className="cl-done-line">{g('استراحة قصيرة. {تنفّس|تنفّسي} ثم نكمل.', gender)}</p></>}
+            {phase.k === 'rest' && <><div className="cl-done-mark ge-count"><Num text={`${AR(REST_AFTER)} من ${AR(total)}`} /></div><p className="cl-done-line">{g('استراحة قصيرة. {تنفّس|تنفّسي} ثم نكمل.', gender)}</p></>}
             {phase.k === 'result' && <>
-              <div className="cl-done-mark ge-count">{`${AR(right)} من ${AR(total)}`}</div>
+              <div className="cl-done-mark ge-count"><Num text={`${AR(right)} من ${AR(total)}`} /></div>
               {titled && <motion.div className="ge-title" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
                 <span className="ge-title-name">{g(TITLE_NAME, gender)}</span>
                 <span className={'ge-title-degree ' + title}>{DEGREE[title]}</span>
               </motion.div>}
-              <p className="cl-done-line">{titled ? g(TITLE_LINE, gender) : pass ? g(PASS[trip], gender) : g(REVIEW.text, gender)}</p>
+              <p className="cl-done-line">{titled ? g(TITLE_LINE, gender) : pass ? g(PASS[trip], gender) : g((total > 0 && right / total >= NEAR ? REVIEW : REVIEW_LOW).text, gender)}</p>
               {toReview.length > 0 && <p className="cl-done-learned">{'نراجع: ' + toReview.map(lessonName).join('، ')}</p>}
             </>}
           </motion.div>
@@ -211,7 +215,7 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
       </main>
       <section className="cl-panel" aria-live="polite">
         {phase.k === 'intro' && <Say book={BOOK} line={START} gender={gender} />}
-        {chip && <p className="ge-qchip">{chip}</p>}
+        {chip && <p className="ge-qchip"><Num text={chip} /></p>}
         {q && <Say book={BOOK} line={q.q} gender={gender} />}
         {phase.k === 'missed' && <Say book={BOOK} line={LIT} gender={gender} kind="note" />}
         {(phase.k === 'q' || phase.k === 'missed') && cards.length > 0 && (

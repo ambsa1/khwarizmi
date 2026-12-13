@@ -282,7 +282,11 @@ export const DESIGN: Record<string, Design> = {
     scene: { k: 'measure', units: 3, done: 0 },
     ask: q => /^المتر = □ ديسيمتر/.test(q) ? { k: 'split', whole: 'متر', part: 'ديسيمترات', n: 10, shown: false }
       : /^الديسيمتر = □ سنتيمتر/.test(q) ? { k: 'split', whole: 'ديسيمتر', part: 'سنتيمترات', n: 10, shown: false }
-      : /القماش|نقيس الطول/.test(q) ? { k: 'measure', units: 3, done: 0 } : { k: 'pic', img: 'ruler', n: 1 },
+      : /القماش|نقيس الطول/.test(q) ? { k: 'measure', units: 3, done: 0 }
+      // a distance between towns or a kilometre: never the 20 cm ruler (it would point to the centimetre); the card of the
+      // sorting task, or the question itself on its board
+      : /المسافة/.test(q) ? { k: 'eq', text: 'المسافة بين مدينتين' } : /الكيلومتر/.test(q) ? { k: 'eq', text: q.replace(/_{2,}/, '□') }
+      : { k: 'pic', img: 'ruler', n: 1 },
     disc: [
       { k: 'taps', frames: [0, 1, 2].map(d => ({ fig: { k: 'measure', units: 3, done: d, tap: true } as Fig })).concat([{ fig: { k: 'measure', units: 3, done: 3 } }]) },
       { k: 'taps', frames: [
@@ -337,7 +341,9 @@ export const DESIGN: Record<string, Design> = {
   'د21': {
     label: 'طريقان إلى بيت الجدّة', mark: '◯', praise: PRAISE.shapes,
     scene: { k: 'roads' },
-    ask: q => /الكرة/.test(q) ? { k: 'pic', img: 'ball', n: 1 } : /المسطرة/.test(q) ? { k: 'pic', img: 'ruler', n: 1 } : /الدائرة/.test(q) ? one('circle') : null,
+    ask: q => /الكرة/.test(q) ? { k: 'pic', img: 'ball', n: 1 } : /المسطرة/.test(q) ? { k: 'pic', img: 'ruler', n: 1 } : /الدائرة/.test(q) ? one('circle')
+      // «أيّ هذه …؟»: the cards are the pictures; the board shows the question (never the ◯ mark, a closed curve itself)
+      : /^أيّ هذه/.test(q) ? { k: 'eq', text: q } : null,
     disc: [
       { k: 'taps', frames: [
         { fig: { k: 'shapes', items: ['straight', 'wave'], tap: [0] } }, { fig: { k: 'shapes', items: ['straight', 'wave'], lit: ['b', null], tap: [1] } },
@@ -357,7 +363,8 @@ export const DESIGN: Record<string, Design> = {
     scene: { k: 'poly', sides: 3, lit: 3 },
     ask: q => {
       const n = q.match(/([٣-٧]) أضلاع/); if (n) { const k = '٠١٢٣٤٥٦٧'.indexOf(n[1]); return { k: 'poly', sides: k, lit: k }; }
-      return /المستطيل/.test(q) ? one('rect') : /المربّع|المربع/.test(q) ? one('p4') : /السداسي/.test(q) ? { k: 'poly', sides: 6, lit: 0 } : /الخماسي/.test(q) ? { k: 'poly', sides: 5, lit: 0 } : /المثلّث/.test(q) ? { k: 'poly', sides: 3, lit: 0 } : null;
+      return /المستطيل/.test(q) ? one('rect') : /المربّع|المربع/.test(q) ? one('p4') : /السداسي/.test(q) ? { k: 'poly', sides: 6, lit: 0 } : /الخماسي/.test(q) ? { k: 'poly', sides: 5, lit: 0 } : /المثلّث/.test(q) ? { k: 'poly', sides: 3, lit: 0 }
+        : /^أيّ هذه/.test(q) ? { k: 'eq', text: q } : null;   // the cards are the pictures (never the △ mark)
     },
     disc: [
       { k: 'taps', frames: [...then(sides(3, 'ثلاثي', true), 1600), ...sides(4, 'رباعي', true)] },

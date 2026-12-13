@@ -966,7 +966,7 @@ export function describe(f: Fig): string | null {
     case 'board': return `لوحة الأعداد من ١ إلى ${AR(f.max)}`;
     case 'table': return `جدول ${AR(f.n)}`;
     case 'compare': return `العددان ${f.a} و${f.b}، وبينهما مربّع`;
-    case 'array': return f.second ? 'صفوف نقاط بترتيبين' : `${AR(f.rows)} صفوف` + (f.cover === 'rows' ? '' : `، في كلّ صفّ ${f.cover === 'ask' ? 'عدد لا نعرفه' : AR(f.cols)}`);
+    case 'array': return f.second ? 'صفوف نقاط بترتيبين' : (f.rows === 1 ? 'صفّ واحد' : f.rows === 2 ? 'صفّان' : `${AR(f.rows)} ${f.rows <= 10 ? 'صفوف' : 'صفًّا'}`) + (f.cover === 'rows' ? '' : `، في كلّ صفّ ${f.cover === 'ask' ? 'عدد لا نعرفه' : AR(f.cols)}`);
     case 'seq': return 'بطاقات: ' + f.items.map((x, i) => (i === f.blank ? 'فراغ' : x)).join('، ');
     case 'eq': return f.text.replace('□', 'فراغ');
     case 'order': return 'درجات نرتّب عليها الأعداد من الأصغر إلى الأكبر';

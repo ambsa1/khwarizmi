@@ -428,12 +428,12 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
           <motion.div className="cl-done" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
             <div className="cl-done-mark">{D.mark === '>' || D.mark === '<' || D.mark === '=' ? <SignIcon sign={D.mark} /> : <Num text={D.mark} />}</div>
             <p className="cl-done-line">{doneLine}</p>
-            <p className="cl-done-learned">{g('{تعلّمتَ|تعلّمتِ}: ', gender) + L0.recall.sentence.chips.join(' ')}</p>
+            <p className="cl-done-learned"><Num text={g('{تعلّمتَ|تعلّمتِ}: ', gender) + L0.recall.sentence.chips.join(' ')} /></p>
           </motion.div>
         )}
       </main>
       <section className="cl-panel" aria-live="polite">
-        {prediction && phase.k === 'puzzle' && <p className="cl-note">{g('{توقّعتَ|توقّعتِ}: ', gender)}{prediction}</p>}
+        {prediction && phase.k === 'puzzle' && <p className="cl-note">{g('{توقّعتَ|توقّعتِ}: ', gender)}<Num text={prediction} /></p>}
         {lines.map((l, i) => <Say key={i + (l.id ?? l.text)} book={BOOK} line={l} gender={gender} kind={i === lines.length - 1 && lines.length > 1 && cards.length === 0 ? 'big' : 'q'} />)}
         {chips && (
           <div className="gl-sentence">
