@@ -264,7 +264,9 @@ const DRAWING: Record<string, ReactNode> = {
 // ------------------------------------------------------------------ groups of real things (count by the group)
 function Groups({ f, tap, h }: { f: Extract<Fig, { k: 'groups' }>; tap: (t: string) => void; h: number }) {
   const tall = h > H;
-  const cols = tall ? (f.n <= 3 ? f.n : f.n % 3 === 0 && f.n > 6 ? 3 : 2) : f.cols ?? (f.n <= 5 ? f.n : Math.ceil(f.n / 2)), rows = Math.ceil(f.n / cols);
+  // on a tall phone screen a few wide things (trays) stack one under another, so each is big enough to count what is on it
+  const wide = RATIO[f.img] > 1.6 && f.n <= 3;
+  const cols = tall ? (wide ? 1 : f.n <= 3 ? f.n : f.n % 3 === 0 && f.n > 6 ? 3 : 2) : f.cols ?? (f.n <= 5 ? f.n : Math.ceil(f.n / 2)), rows = Math.ceil(f.n / cols);
   const eqY = h - 100;
   const top = f.eq != null ? 30 : 40, bottom = f.eq != null ? eqY - 20 : h - 40;
   const cw = 760 / cols, ch = (bottom - top) / rows;
@@ -525,7 +527,7 @@ function ArrayFig({ f, tap }: { f: Extract<Fig, { k: 'array' }>; tap: (t: string
   const covered = f.cover && !f.hint && !f.answer ? f.cover : null;
   const one = (a: { rows: number; cols: number; label?: string }, cx: number, w: number, key: string) => {
     // pictures (coins, trees) as big as the room allows
-    const s = Math.min(f.img ? 80 : 54, w / Math.max(a.cols, 1), 310 / Math.max(a.rows, 1)), x0 = cx + ((a.cols - 1) * s) / 2, y0 = 220 - ((a.rows - 1) * s) / 2;
+    const s = Math.min(f.img ? 80 : 72, w / Math.max(a.cols, 1), 310 / Math.max(a.rows, 1)), x0 = cx + ((a.cols - 1) * s) / 2, y0 = 220 - ((a.rows - 1) * s) / 2;
     if (covered) {
       // each row a band with how many it holds («a groups of b»), or «؟» where that is the question
       // more than six bands stand in two columns (the first on the right) so each band and its number stay big
@@ -554,7 +556,7 @@ function ArrayFig({ f, tap }: { f: Extract<Fig, { k: 'array' }>; tap: (t: string
         return <motion.circle key={i} cx={x0 - c * s} cy={y0 + r * s} r={s * 0.36} fill={FC.dot} stroke="#fff" strokeWidth={2}
           initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.015 }} />;
       })}
-      {a.label && <T x={cx} y={430} s={44}>{a.label}</T>}
+      {a.label && <T x={cx} y={430} s={f.second ? 46 : 54}>{a.label}</T>}
     </g>;
   };
   return <Tap on={f.tap} name="صفوف النقاط" act={() => tap('array')} ring={[30, 40, 740, 420, 30]}>
@@ -873,14 +875,17 @@ function Poly({ f, tap }: { f: Extract<Fig, { k: 'poly' }>; tap: (t: string) => 
 function Tags({ f, h }: { f: Extract<Fig, { k: 'tags' }>; h: number }) {
   const tall = h > H;
   const head = f.total ? 150 : 0;
-  const cols = tall ? (f.n <= 3 ? f.n : f.n % 3 === 0 && f.n > 6 ? 3 : 2) : f.n <= 4 ? f.n : Math.ceil(f.n / 2), rows = Math.ceil(f.n / cols);
+  const cols = tall ? (f.holder && RATIO[f.holder] > 1.6 && f.n <= 3 ? 1 : f.n <= 3 ? f.n : f.n % 3 === 0 && f.n > 6 ? 3 : 2) : f.n <= 4 ? f.n : Math.ceil(f.n / 2), rows = Math.ceil(f.n / cols);
   const perN = numIn(f.per), found = Number.isFinite(perN) ? perN : f.answer ? numIn(f.answer) : NaN;
   const lab = f.answer && Number.isFinite(perN) ? 50 : 0;
   const top = 24 + head, bottom = h - 24;
   const cw = 760 / cols, ch = (bottom - top) / rows;
   const hold = f.holder ?? null, r = hold ? RATIO[hold] : 1.9;
-  const iw = Math.min(cw * 0.72, (ch - lab - 20) * 0.84 * r), ih = iw / r;
-  const tagR = f.unit ? (f.unit.length > 4 ? 60 : 50) : Math.max(40, Math.min(50, iw * 0.24));
+  // a child holds the coin beside them, at chest height: a tag on the top corner hid the child's head (live check Dec 13)
+  const side = hold === 'pupil';
+  const tagR0 = f.unit ? (f.unit.length > 4 ? 60 : 50) : 50, tagS = side ? Math.min(tagR0, cw * 0.24) : tagR0;
+  const iw = Math.min(side ? cw * 0.92 - 10 - tagS * 2 : cw * 0.72, (ch - lab - 20) * 0.84 * r), ih = iw / r;
+  const tagR = side ? tagS : f.unit ? tagR0 : Math.max(40, Math.min(50, iw * 0.24));
   const tagText = f.per === '؟' && f.answer && Number.isFinite(found) ? AR(found) : f.per;
   // with the hint (or the answer) each holder shows its things, small, in a neat block on it
   const dots = f.item && (f.hint || f.answer) && Number.isFinite(found) && found <= 12 ? found : 0;
@@ -893,7 +898,8 @@ function Tags({ f, h }: { f: Extract<Fig, { k: 'tags' }>; h: number }) {
     </g>}
     {Array.from({ length: f.n }, (_, i) => {
       const c = i % cols, rr = Math.floor(i / cols), cx = 780 - cw * (c + 0.5), cy = top + ch * rr + (ch - lab) / 2 + 6;
-      const x = cx - iw / 2, y = cy - ih / 2, tx = x + iw - tagR * 0.2, ty = y + tagR * 0.15;
+      const pw = side ? iw + 10 + tagR * 2 : iw, x = cx + pw / 2 - iw, y = cy - ih / 2;
+      const tx = side ? cx - pw / 2 + tagR : x + iw - tagR * 0.2, ty = side ? y + ih * 0.42 : y + tagR * 0.15;
       const gc = Math.ceil(Math.sqrt(dots)), gr = Math.ceil(dots / Math.max(gc, 1));
       const flat = hold === 'plate' || hold === 'tray' || hold === 'basin' || hold === 'box' || hold === 'cart';
       const ds = Math.min((iw * 0.7) / Math.max(gc, 1), ((flat ? ih * 0.9 : ih * 0.6)) / Math.max(gr, 1), 36);

@@ -30,3 +30,7 @@
 .cbtn.cx-go svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 
 @media (prefers-reduced-motion: reduce) { .cx-screen .cx-cap .cx-line span { transition: none; } }
+
+/* the two closing buttons («شاهدي مرة أخرى» and «إلى الدرس») stay on one line each on a narrow phone */
+.cx-screen .cl-action .cbtn { white-space: nowrap; }
+@media (max-width: 440px) { .cx-screen .cl-action .cbtn { min-width: 0; padding: 0 18px; font-size: 20px; } }

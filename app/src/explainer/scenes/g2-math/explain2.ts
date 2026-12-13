@@ -160,7 +160,8 @@ export const scene: Scene = {
     const sticks = [0, 1, 2].map(k => { const g = el('g', {}, tiles[0]);
       el('rect', { x: 0, y: 0, width: 122, height: 30, rx: 6, fill: '#F2C94C', stroke: '#B9902A', 'stroke-width': 2 }, g);
       for (let j = 1; j < 10; j++) el('rect', { x: j * 12.2 - 1, y: 0, width: 2, height: 11, fill: '#8A6A1A' }, g);
-      setNum(ann(txt('', 61, 140, 34, C.tenDark, g)), k + 1); tr(g, 190 - (k + 1) * 126 + 2, -30); return g; });
+      setNum(ann(txt('', 61, 172, 34, C.tenDark, g)), k + 1); tr(g, 190 - (k + 1) * 126 + 2, -30); return g; });
+      // (the number sits under the cloth, not on its edge: live check Dec 13)
     // card 2: a scale; the meat comes down; the reading
     const sc = el('g', {}, tiles[1]);
     el('rect', { x: -150, y: 40, width: 300, height: 110, rx: 20, fill: '#E8E2D6', stroke: '#A59A86', 'stroke-width': 3 }, sc);
@@ -193,7 +194,7 @@ export const scene: Scene = {
     const banner = el('g', {}, worldC);
     el('rect', { x: -230, y: -50, width: 460, height: 100, rx: 30, fill: C.white, stroke: C.hund, 'stroke-width': 6 }, banner);
     ann(txt('فارس الأرقام', 0, 4, 58, C.hundDark, banner));
-    const MED = { x: CXW + 150, y: 260 };
+    const MED = { x: CXW + 10, y: 260 };   // over the middle of the staircase, so the medal and its title sit centred on a phone (live check Dec 13)
 
     // ================= the symbol strip (logical 1000 × 220)
     const card = el('rect', { x: -470, y: -92, width: 940, height: 184, rx: 46, fill: C.white, stroke: '#E2D6C2', 'stroke-width': 3 }, a.sym);

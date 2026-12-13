@@ -31,3 +31,8 @@
   filter: drop-shadow(0 6px 10px rgba(120, 80, 0, .25)); }
 .cl-done-mark.gl-medal svg { width: 56px; height: 56px; }
 .cl-done-mark.gl-medal.two { font-size: 50px; }
+/* on a phone the question still sits in the middle of the free space when it is the panel's first line (the chip's
+   «margin: 0» above had cancelled the panel's auto margin, so a question with no picture stuck to the top) */
+@media not all and (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .ge-screen .cl-panel > .ge-qchip:first-child { margin-top: auto; }
+}
