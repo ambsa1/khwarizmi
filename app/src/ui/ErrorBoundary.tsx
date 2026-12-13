@@ -26,10 +26,15 @@ export function installErrorLog() {
   addEventListener('unhandledrejection', e => void logError(e.reason, 'promise'));
 }
 
-export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+// on a developer check (?dev=1) the screen also shows what broke and where, so a check can be fixed without a console
+const DEV = /[?&]dev=1\b/.test(typeof location === 'undefined' ? '' : location.search);
+export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean; detail: string }> {
+  state = { failed: false, detail: '' };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error: Error) { void logError(error, 'screen'); }
+  componentDidCatch(error: Error, info: { componentStack?: string | null }) {
+    void logError(error, 'screen');
+    if (DEV) this.setState({ detail: `${error?.name}: ${error?.message}\n${(error?.stack ?? '').split('\n').slice(1, 4).join('\n')}\n${(info?.componentStack ?? '').trim().split('\n').slice(0, 4).join('\n')}` });
+  }
   render() {
     if (!this.state.failed) return this.props.children;
     return (
@@ -47,6 +52,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
         <p className="t-h2" style={{ margin: 0 }}>حصلت لخبطة صغيرة!</p>
         <p className="t-lead soft" style={{ margin: 0 }}>تقدّمك محفوظ. يلا نبدأ من جديد.</p>
         <button className="btn big" onClick={() => location.reload()}>ابدأ من جديد</button>
+        {DEV && this.state.detail && <pre dir="ltr" style={{ fontSize: 11, whiteSpace: 'pre-wrap', maxWidth: '92vw', textAlign: 'left' }}>{this.state.detail}</pre>}
       </div>
     );
   }

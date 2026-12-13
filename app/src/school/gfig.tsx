@@ -130,8 +130,10 @@ const CONTENT: Partial<Record<Fig['k'], (f: Fig) => [number, number, number, num
 /** On a tall stage (a phone held upright) pictures laid out in rows (groups, tables…) use a tall canvas, 800×TALL. */
 const TALL = 1000;
 const ROWS = new Set<Fig['k']>(['groups', 'table', 'pic', 'share', 'grid', 'strip', 'tags']);
-export function figView(fig: Fig, tall: boolean): { vb: string; h: number } {
+export function figView(fig: Fig, tall: boolean, aspect = 0): { vb: string; h: number } {
   if (tall && ROWS.has(fig.k)) return { vb: `0 0 ${W} ${TALL}`, h: TALL };
+  // a nearly square stage (an exam question on a phone) draws rows of things as tall as the stage, so each is big, not a thin strip in the middle (live check Dec 13)
+  if (aspect >= 0.85 && ROWS.has(fig.k)) { const h = Math.min(TALL, Math.round(W * aspect / 10) * 10); return { vb: `0 0 ${W} ${h}`, h }; }
   const [x, y, w, h] = CONTENT[fig.k]?.(fig) ?? [0, 0, W, H], pad = 0.02 * Math.max(w, h);
   return { vb: [x - pad, y - pad, w + 2 * pad, h + 2 * pad].map(v => +v.toFixed(1)).join(' '), h: H };
 }
@@ -150,10 +152,11 @@ export function figTaps(f: Fig): boolean {
 export function GFig({ fig, onTap, label }: { fig: Fig; onTap?: (t: string) => void; label: string }) {
   const ref = useRef<SVGSVGElement>(null);
   const [tall, setTall] = useState(false);
+  const [aspect, setAspect] = useState(0);
   useEffect(() => {
     const el = ref.current; if (!el) return;
     // a margin both ways, so a small change of the stage does not swap the layout back and forth
-    const ro = new ResizeObserver(([e]) => { const { width: w, height: h } = e.contentRect; if (w && h) setTall(t => (t ? h > w * 0.95 : h > w * 1.1)); });
+    const ro = new ResizeObserver(([e]) => { const { width: w, height: h } = e.contentRect; if (w && h) { setTall(t => (t ? h > w * 0.95 : h > w * 1.1)); setAspect(a => (Math.abs(h / w - a) > 0.04 ? h / w : a)); } });
     ro.observe(el); return () => ro.disconnect();
   }, []);
   // a part touched from the keyboard: the touchable part of the next picture takes the focus (the old one is gone)
@@ -162,7 +165,7 @@ export function GFig({ fig, onTap, label }: { fig: Fig; onTap?: (t: string) => v
     const t = setTimeout(() => (ref.current?.querySelector('.gf-tap') as SVGGElement | null)?.focus(), 60);
     return () => clearTimeout(t);
   }, [fig]);
-  const { vb, h } = figView(fig, tall);
+  const { vb, h } = figView(fig, tall, aspect);
   return (
     <svg ref={ref} className="stage-svg gfig" viewBox={vb} preserveAspectRatio={tall ? 'xMidYMax meet' : 'xMidYMid meet'} role={figTaps(fig) ? 'group' : 'img'} aria-label={describe(fig) ?? label}>
       {body(fig, t => onTap?.(t), h)}
