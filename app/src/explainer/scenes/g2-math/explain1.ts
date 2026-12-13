@@ -1,21 +1,24 @@
-// الصف الثاني · الرياضيات · الشرح الأول (قبل د01). 62.6 s of narration (شرح1.mp3, شرح1-توقيت.json): the original 47.4 s
-// with the counting clips of lesson 1 (عشرين … مئة) after «عَشَرةً عَشَرة،» and a silent beat for the boxes after «مِئةً مِئة،».
+// الصف الثاني · الرياضيات · الشرح الأول (قبل د01). 47.4 s of narration (شرح1.mp3, شرح1-توقيت.json, as recorded), then a
+// silent tail of TAIL s in which the closing question is answered on screen (review item 6).
 // Rebuilt 2026-12-06 after the owner's reviews: the airliner is ONLY the hook (and a short return for the closing question);
 // the ideas themselves live in their own worlds, joined by smooth transitions (02أ القسم ٥):
 //   ١ الخطّاف   a real airliner (public-domain drawing, ./airliner.svg) on the tarmac: hundreds of windows light up;
 //              a zoom bubble shows ONE row of 10 seats, counted, then its 10 passengers.
 //   ⟶ push     the plane takes off; the desk comes in from the right.
 //   ٢ الرحلة    things a child can count (owner-approved storyboard «لوحة-لقطات-العد-بالأقلام»): ten pencils, counted one by
-//              one, tied with a band = a bundle of ten; bundles fill ten slots while the voice counts عشرين … مئة; the ten
-//              bundles go into a box (= a hundred); boxes fill ten slots; a big band ties ten boxes = a thousand.
+//              one, tied with a band = a bundle of ten; bundles fill ten slots on «عَشَرةً عَشَرة»; the ten bundles go
+//              into a box (= a hundred); boxes, each labelled «١٠٠», fill ten slots; a big band ties ten boxes = a thousand.
+//              The strip says each step as a rule: ١٠ آحاد = ١ عشرة · ١٠ عشرات = ١ مئة · ١٠ مئات = ١ ألف.
 //              Pencil: the shapes of Openclipart 214636 «Color Pencil» (GusEinstein, CC0); boxes: ./box-open.svg,
 //              ./box-closed.svg (Openclipart 15871 / 15872, mcol, CC0).
 //   ⟶ push     the whole scene slides right to left into the balloon world.
-//   ٣ الفكرة    balloons: two join (add), one floats away (take away), 7 against 4 (bigger), 4 + 4 + 4 -> ×.
+//   ٣ الفكرة    balloons: two join (٣ + ٢ = ٥), one floats away (٥ − ١ = ٤), 7 against 4 (٧ > ٤), ٤ + ٤ + ٤ -> ×.
 //   ⟶ push     back to the airliner, parked, with a bubble on its cabin:
-//   ٤ الدعوة    3 rows of 4 seats -> ٣ × ٤ = ؟ (left open for the lessons).
+//   ٤ الدعوة    3 rows of 4 seats -> ٣ × ٤ = ؟, left open while the voice ends; then (no voice) the three rows are ringed
+//              as three groups of four, counted ٤، ٨، ١٢, and the ؟ becomes ١٢ (٣ × ٤ = 3 groups of 4, as in د07).
+// Every number drawn goes through setNum (bigger zero, air between digits: review item 44).
 // Book colours: tens teal, hundreds and the thousand purple, groups coral. Every beat starts on a word start.
-import { AR, P, E, cl, lerp, type Api, type Scene, type Win } from '../../core';
+import { P, E, cl, lerp, setNum, type Api, type Scene, type Win } from '../../core';
 import AIRLINER from './airliner.svg?raw';   // "Airliner" by sagism, openclipart.org/detail/169030, Public Domain (CC0)
 import BOX_OPEN from './box-open.svg?raw';   // "open box" by mcol, openclipart.org/detail/15871, CC0
 import BOX_CLOSED from './box-closed.svg?raw';   // "closed box" by mcol, openclipart.org/detail/15872, CC0
@@ -37,7 +40,16 @@ const W = {
   rep1: 30.48, rep2: 31.44, rep3: 32.4, faster: 33.84, mult: 36.16, three: 37.8,
   four: 40.48, howMany: 42.24, answer: 45.0, go: 46.08, end: 47.4,
 };
-export const TOTAL = W.end + 1.0;
+/** the voice ends at W.end; the answer of the closing question is shown after it, in silence */
+const REV = W.end + 0.45;                                         // the first row is ringed
+const ANS = REV + 1.9;                                            // ؟ -> ١٢
+export const TAIL = 3.4;
+export const TOTAL = W.end + TAIL;
+
+/** the captions write the spoken numbers as digits (review item 55): narration word -> what the caption shows */
+export const SAY_NUM: Record<string, string> = { 'عَشَرةً': '١٠', 'عَشَرة،': '١٠،', 'مِئةً': '١٠٠', 'مِئة،': '١٠٠،', 'ألف.': '١٠٠٠.', 'ثلاثة': '٣', 'أربعة': '٤' };
+/** shown on the stage before the start (no voice: a short line of what the explainer is about) */
+export const POSTER = 'نعدّ بالعشرات والمئات حتى ١٠٠٠، ونتعرّف على الضرب';
 const BACK = 36.85;   // the push back to the airliner (arrives on «ثلاثة»)
 const PEN = (i: number) => 12.55 + i * 0.42;                      // pencil i arrives
 const LANDB = (k: number) => W.tens2 + 0.39 + k * 0.08;            // bundle k+2 lands («عَشَرةً عَشَرة»)
@@ -106,7 +118,8 @@ export const STILLS: [number, number][] = [
   [W.learn, W.learn + 1.1], [W.add, W.add + 0.55], [W.sub, W.sub + 0.9], [W.know, W.know + 1.1], [W.bigger, W.bigger + 0.5],
   [W.when, W.when + 0.3], [W.rep1, W.rep1 + 0.5], [W.rep2, W.rep2 + 0.5], [W.rep3, W.rep3 + 0.5], [W.faster, W.faster + 1.0],
   [W.mult, W.mult + 0.6], [BACK, BACK + 1.15], [W.three, W.three + 1.4], [W.four, W.four + 1.1],
-  [W.howMany, W.howMany + 0.8], [W.answer, W.answer + 0.6], [W.go, TOTAL],
+  [W.howMany, W.howMany + 0.8], [W.answer, W.answer + 0.6], [W.go, W.end],
+  [REV, REV + 0.55], [REV + 0.6, REV + 1.15], [REV + 1.2, REV + 1.75], [ANS, TOTAL],
 ];
 
 const hex = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -192,7 +205,7 @@ export const scene: Scene = {
     const b1 = bubble(a, worldA, LENS1, CABIN1, 'lens1');
     const row1 = SEAT1_X.map(x => seat(a, b1.inner, x, SEAT1_Y, S1.w, S1.h));
     const cnt = el('g', {}, b1.g); el('rect', { x: -50, y: -32, width: 100, height: 64, rx: 20, fill: C.white, stroke: C.ten, 'stroke-width': 5 }, cnt);
-    const cntTxt = ann(txt(AR(10), 0, 3, 40, C.tenDark, cnt)); tr(cnt, LENS1.x, LENS1.y + 120);
+    setNum(ann(txt('', 0, 3, 40, C.tenDark, cnt)), 10); tr(cnt, LENS1.x, LENS1.y + 120);
 
     // ================= world B: the desk — pencils, bundles of ten, boxes of a hundred, ten boxes = a thousand
     const worldB = el('g', {}, a.hero);
@@ -209,7 +222,7 @@ export const scene: Scene = {
     const band = (p: Element) => { const g = el('g', {}, p);
       el('rect', { x: -262, y: PH * 0.5, width: 524, height: 70, rx: 22, fill: C.ten, stroke: C.tenDark, 'stroke-width': 5 }, g);
       el('rect', { x: -70, y: PH * 0.5 - 8, width: 140, height: 86, rx: 24, fill: C.white, stroke: C.tenDark, 'stroke-width': 5 }, g);
-      txt(AR(10), 0, PH * 0.5 + 38, 66, C.tenDark, g); return g; };
+      setNum(txt('', 0, PH * 0.5 + 38, 66, C.tenDark, g), 10); return g; };
     const bundleDef = el('g', { id: 'bundle' }, a.defs);
     for (let i = 0; i < 10; i++) el('use', { href: '#pen', x: penX(i, 50), y: 0 }, bundleDef);
     band(bundleDef);
@@ -226,18 +239,20 @@ export const scene: Scene = {
     const bundles = Array.from({ length: 9 }, () => el('use', { href: '#bundle' }, worldB));
     const boxOpen = el('g', {}, worldB);
     el('use', { href: '#boxOpen', x: -210, y: -210 * 40.821 / 51.089, width: 420, height: 420 * 40.821 / 51.089 }, boxOpen);
-    // ten closed boxes, each with its purple «١٠٠» sticker (the number shows while the box is big)
+    // ten closed boxes, each with its purple «١٠٠» sticker. The sticker grows as the box shrinks into its slot, so every
+    // box in the thousand still says what it holds (review item 55: the boxes used to show blank stickers)
+    const STK = { x: -BOXW / 2 + BOXW * 0.4, y: -BOXH / 2 + BOXH * 0.6, big: 0.77, slot: 1.52 };
     const boxes = Array.from({ length: 10 }, () => { const g = el('g', {}, worldB);
       el('ellipse', { cx: 0, cy: BOXH * 0.47, rx: BOXW * 0.5, ry: BOXH * 0.08, fill: '#2B2118', opacity: 0.1 }, g);
       el('use', { href: '#boxClosed', x: -BOXW / 2, y: -BOXH / 2, width: BOXW, height: BOXH }, g);
-      const st = el('g', {}, g); tr(st, -BOXW / 2 + BOXW * 0.4, -BOXH / 2 + BOXH * 0.6, 0.77);
-      el('rect', { x: -90, y: -46, width: 180, height: 92, rx: 20, fill: C.white, stroke: C.hund, 'stroke-width': 8 }, st);
-      const num = txt(AR(100), 0, 4, 62, C.hundDark, st);
+      const st = el('g', {}, g); tr(st, STK.x, STK.y, STK.big);
+      el('rect', { x: -100, y: -46, width: 200, height: 92, rx: 22, fill: C.white, stroke: C.hund, 'stroke-width': 7 }, st);
+      const num = ann(txt('', 0, 4, 62, C.hundDark, st)); setNum(num, 100);
       return { g, st, num }; });
     // the big band round ten boxes, with «١٠٠٠»
     const strap = el('rect', { x: 18, y: 296, width: 964, height: 392, rx: 44, fill: 'none', stroke: C.hund, 'stroke-width': 18 }, worldB);
     const thou = el('g', {}, worldB); el('rect', { x: -150, y: -52, width: 300, height: 104, rx: 34, fill: C.white, stroke: C.hund, 'stroke-width': 8 }, thou);
-    ann(txt(AR(1000), 0, 4, 70, C.hundDark, thou));
+    setNum(ann(txt('', 0, 4, 70, C.hundDark, thou)), 1000);
 
     // ================= world C: balloons
     const worldC = el('g', {}, a.hero);
@@ -271,24 +286,32 @@ export const scene: Scene = {
     const plane2 = el('use', { href: '#airliner' }, worldD); tr(plane2, PL2.x, PL2.y, PL2.s);
     const b2 = bubble(a, worldD, LENS2, { x: PL2.x + 260 * PL2.s, y: PL2.y + 128 * PL2.s }, 'lens2');
     const grid = [0, 1, 2].map(r => SEAT2_X.map(x => seat(a, b2.inner, x, SEAT2_Y0 + r * S2.pitch, S2.w, S2.h)));
-    const rowNum = [0, 1, 2].map(r => { const g = el('g', {}, worldD); el('circle', { cx: 0, cy: 0, r: 38, fill: C.ink }, g); ann(txt(AR(r + 1), 0, 2, 46, C.white, g));
+    const rowNum = [0, 1, 2].map(r => { const g = el('g', {}, worldD); el('circle', { cx: 0, cy: 0, r: 36, fill: C.ink }, g); setNum(ann(txt('', 0, 2, 46, C.white, g)), r + 1);
       tr(g, LENS2.x + LENS2.r + 58, SEAT2_Y0 + r * S2.pitch + S2.h / 2); return g; });
     const colY = SEAT2_Y0 + 2 * S2.pitch + S2.h + 14;
     const colBr = el('path', { d: `M${SEAT2_X[0] + S2.w} ${colY} v14 H${SEAT2_X[3]} v-14`, fill: 'none', stroke: C.grp, 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, b2.inner);
     const colLbl = el('g', {}, worldD); el('rect', { x: -38, y: -28, width: 76, height: 56, rx: 18, fill: C.white, stroke: C.grp, 'stroke-width': 4 }, colLbl);
-    ann(txt(AR(4), 0, 2, 36, C.grpText, colLbl)); tr(colLbl, LENS2.x, colY + 52);
+    setNum(ann(txt('', 0, 2, 36, C.grpText, colLbl)), 4); tr(colLbl, LENS2.x, colY + 52);
+    // the answer (after the voice): each row ringed as one group of four, counted ٤، ٨، ١٢ beside the bubble
+    const rowCy = (r: number) => SEAT2_Y0 + r * S2.pitch + S2.h / 2;
+    const rings = [0, 1, 2].map(r => el('rect', { x: SEAT2_X[3] - 12, y: rowCy(r) - S2.h / 2 - 5, width: SEAT2_X[0] + S2.w - SEAT2_X[3] + 24, height: S2.h + 10,
+      rx: 20, fill: 'none', stroke: C.grp, 'stroke-width': 5 }, b2.inner));
+    const skips = [0, 1, 2].map(r => { const g = el('g', {}, worldD);
+      el('rect', { x: -48, y: -30, width: 96, height: 60, rx: 18, fill: C.white, stroke: C.grp, 'stroke-width': 4 }, g);
+      setNum(ann(txt('', 0, 2, 40, C.grpText, g)), (r + 1) * 4); tr(g, LENS2.x - LENS2.r - 64, rowCy(r)); return g; });
 
     // ================= the symbol strip (logical 1000 × 220): one card, built right to left
     const card = el('rect', { x: -470, y: -92, width: 940, height: 184, rx: 46, fill: C.white, stroke: '#D5DEE7', 'stroke-width': 3 }, a.sym);
-    const S = (s: string, col: string, size = 118) => txt(s, 0, 6, size, col, a.sym);
-    const sNum = S(AR(10), C.tenDark);   // ١٠ / ١٠٠ / ١٠٠٠, each only while that picture is at rest
-    const sPlus = S('+', C.ink), sMinus = S('−', C.ink);
-    const dots = (n: number, cx: number, col: string) => { const g = el('g', {}, a.sym); for (let i = 0; i < n; i++) el('circle', { cx: cx + (i - (n - 1) / 2) * 34, cy: 4, r: 13, fill: col }, g); return g; };
-    const cmpL = dots(7, -230, C.grp), cmpR = dots(4, 250, C.grp), cmpS = el('path', { d: 'M-24 -34 L24 0 L-24 34', fill: 'none', stroke: C.ink, 'stroke-width': 14, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, a.sym);   // «>» drawn, so the page's right-to-left text never mirrors it: it opens toward the bigger group (7)
-    const grp = [250, 0, -250].map(x => dots(4, x, C.grp)), gp = [125, -125].map(() => S('+', C.ink, 84));
+    const S = (s: string, col: string, size = 118) => { const e = txt('', 0, 6, size, col, a.sym); setNum(e, s); return e; };
+    // the rule of each step on the desk, said while it happens (review item 55: the explainer teaches, not only plays)
+    const pv = [S('١٠ آحاد = ١ عشرة', C.tenDark, 84), S('١٠ عشرات = ١ مئة', C.hundDark, 84), S('١٠ مئات = ١ ألف', C.hundDark, 84)];
+    const sAdd = S('٣ + ٢ = ٥', C.ink, 108), sSub = S('٥ − ١ = ٤', C.ink, 108);   // the balloons: 3 and 2 join, then 1 floats away
+    const cmpL = S('٧', C.grpText, 124), cmpR = S('٤', C.grpText, 124);
+    const cmpS = el('path', { d: 'M-24 -34 L24 0 L-24 34', fill: 'none', stroke: C.ink, 'stroke-width': 14, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, a.sym);   // «>» drawn, so the page's right-to-left text never mirrors it: it opens toward the bigger number (٧, on the side of the bigger bunch)
+    const grp = [250, 0, -250].map(() => S('٤', C.grpText, 118)), gp = [125, -125].map(() => S('+', C.ink, 84));
     const sTimes = S('×', C.ink, 130);
-    const e3 = S(AR(3), C.ink), eX = S('×', C.ink), e4 = S(AR(4), C.grpText), eEq = S('=', C.ink), eQ = S('؟', C.grpText);
-    const SYM = [sNum, sPlus, sMinus, cmpL, cmpR, cmpS, ...grp, ...gp, sTimes, e3, eX, e4, eEq, eQ];
+    const e3 = S('٣', C.ink), eX = S('×', C.ink), e4 = S('٤', C.grpText), eEq = S('=', C.ink), eQ = S('؟', C.grpText), e12 = S('١٢', C.tenDark);
+    const SYM = [...pv, sAdd, sSub, cmpL, cmpR, cmpS, ...grp, ...gp, sTimes, e3, eX, e4, eEq, eQ, e12];
     const rise = (e: Element, t: number, on: number, off = Infinity, x = 0) => {
       const k = P(t, on, 0.26, 'oc') * (1 - P(t, off, 0.18, 'ic'));
       op(e, k); if (k > 0) e.setAttribute('transform', `translate(${x} ${(1 - k) * 12})`);
@@ -322,12 +345,14 @@ export const scene: Scene = {
         s.g.setAttribute('transform', `translate(${SEAT1_X[i] + S1.w / 2} ${SEAT1_Y + S1.h / 2}) scale(${1 + 0.18 * c}) translate(${-SEAT1_X[i] - S1.w / 2} ${-SEAT1_Y - S1.h / 2})`);
         op(s.who, P(t, W.people + i * 0.05, 0.25));
       });
-      op(cnt, P(t, W.count + 0.95, 0.25)); cntTxt.textContent = AR(10);
+      op(cnt, P(t, W.count + 0.95, 0.25));
 
       // ---------- push: the plane has taken off; the desk comes in from the right
       tr(worldB, 1100 * (1 - P(t, W.hello + 0.3, 1.0, 'ios')), 0);
       // ---------- ٢ ten pencils arrive one by one, are pushed together and tied: a bundle of ten
-      const tie = P(t, W.tens1 - 0.25, 0.4, 'ioc'), toSlot = P(t, W.tens2 - 0.05, 0.5, 'ioc');
+      // the tied bundle stays in the middle of the desk; it shrinks there (round its own centre) and only then slides to
+      // the first slot, before bundle 2 lands (review item 70: it never sits off-centre at rest)
+      const tie = P(t, W.tens1 - 0.25, 0.4, 'ioc'), shrink = P(t, W.tens2 - 0.16, 0.25, 'ioc'), slide = P(t, W.tens2 + 0.09, 0.28, 'ioc');
       const sp = lerp(70 / PS, 50, tie);
       pens.forEach((g, i) => { const k = P(t, PEN(i), 0.35, 'oc'); op(g, Math.min(1, k * 3)); set(g, { x: penX(i, sp), y: -60 * (1 - k) }); });
       const bk = P(t, W.tens1, 0.35, 'oc'), by = PH * 0.5 + 35;
@@ -340,7 +365,8 @@ export const scene: Scene = {
         op(g, k * (1 - P(t, st + 0.28, 0.12)));
       };
       const s0 = slotB(0);
-      placeB(first, 0, lerp(500, s0.x, toSlot), lerp(300, s0.y, toSlot), lerp(PS, BS, toSlot), P(t, PEN(0), 0.05));
+      const fs = lerp(PS, BS, shrink), fcy = lerp(300 + PH * PS / 2, s0.y + BH / 2, slide);
+      placeB(first, 0, lerp(500, s0.x, slide), fcy - PH * fs / 2, fs, P(t, PEN(0), 0.05));
       bundles.forEach((g, k) => { const land = P(t, LANDB(k), 0.28, 'oc'), s = slotB(k + 1);
         placeB(g, k + 1, s.x, s.y - 70 * (1 - land), BS, Math.min(1, land * 3)); });
       // the box of a hundred: open, takes the ten bundles, closes; its «١٠٠» sticker comes with «مِئةً»
@@ -353,11 +379,10 @@ export const scene: Scene = {
           const go = P(t, W.hund2 - 0.05, 0.55, 'ioc');
           op(b.g, P(t, CLOSE, 0.2)); tr(b.g, lerp(BX.x, s.x, go), lerp(BX.y, s.y, go), lerp(1, KS, go));
           const stk = P(t, CLOSE + 0.1, 0.3);
-          op(b.st, stk); op(b.num, 1 - P(t, W.hund2 - 0.05, 0.25));
-          tr(b.st, -BOXW / 2 + BOXW * 0.4, -BOXH / 2 + BOXH * 0.6, 0.77 * popS(stk));
+          op(b.st, stk); tr(b.st, STK.x, STK.y, lerp(STK.big, STK.slot, go) * popS(stk));
         } else {
           const land = P(t, BOXON(j), 0.26, 'oc');
-          op(b.g, Math.min(1, land * 3)); tr(b.g, s.x, s.y - 70 * (1 - land), KS); op(b.num, 0);
+          op(b.g, Math.min(1, land * 3)); tr(b.g, s.x, s.y - 70 * (1 - land), KS); tr(b.st, STK.x, STK.y, STK.slot);
         }
       });
       // ten boxes, one big band: a thousand
@@ -395,28 +420,31 @@ export const scene: Scene = {
       op(b2.g, b2k); if (b2k > 0) b2.g.setAttribute('transform', `translate(${LENS2.x} ${LENS2.y}) scale(${popS(b2k)}) translate(${-LENS2.x} ${-LENS2.y})`);
       grid.forEach((row, r) => row.forEach((s, i) => {
         op(s.who, P(t, W.three + r * 0.15 + i * 0.04, 0.25));
-        const c = Math.max(r === 0 ? pulseK(t, W.four + 0.15 + i * 0.13) : 0, pulseK(t, W.howMany));
+        const c = Math.max(r === 0 ? pulseK(t, W.four + 0.15 + i * 0.13) : 0, pulseK(t, W.howMany), pulseK(t, REV + r * 0.6 + 0.1 + i * 0.07), pulseK(t, ANS));
         const cx = SEAT2_X[i] + S2.w / 2, cy = SEAT2_Y0 + r * S2.pitch + S2.h / 2;
         s.g.setAttribute('transform', `translate(${cx} ${cy}) scale(${1 + 0.14 * c}) translate(${-cx} ${-cy})`);
       }));
       rowNum.forEach((g, r) => { const k = P(t, W.three + r * 0.15, 0.3); op(g, k); tr(g, LENS2.x + LENS2.r + 58, SEAT2_Y0 + r * S2.pitch + S2.h / 2, popS(k)); });
       draw(colBr, P(t, W.four, 0.5, 'ios')); op(colBr, P(t, W.four, 0.05)); op(colLbl, P(t, W.four + 0.4, 0.26));
+      // the answer, after the voice: three groups of four -> ٤، ٨، ١٢
+      rings.forEach((e, r) => { const k = P(t, REV + r * 0.6, 0.45, 'ios'); draw(e, k); op(e, k > 0 ? 1 : 0); });
+      skips.forEach((g, r) => { const k = P(t, REV + r * 0.6 + 0.25, 0.3); op(g, k); tr(g, LENS2.x - LENS2.r - 64, rowCy(r), popS(k) * (1 + 0.12 * pulseK(t, ANS))); });
 
       // ---------- symbol strip
       SYM.forEach(e => op(e, 0));
-      // the number shows only what is on the desk at rest: ١٠ (the bundle), ١٠٠ (the closed box), ١٠٠٠ (the band)
-      const [v, on, off] = t < W.tens2 + 0.1 ? [10, W.tens1, W.tens2] : t < W.hund2 ? [100, CLOSE + 0.1, W.hund2] : [1000, W.thousand + 0.1, W.learn];
-      const vs = AR(v); if (sNum.textContent !== vs) { sNum.textContent = vs; sNum.setAttribute('fill', v >= 100 ? C.hundDark : C.tenDark); }
-      rise(sNum, t, on, off);
-      // the white card is there only while it holds something (no empty card while the bundles and boxes multiply)
-      op(card, Math.max(P(t, on - 0.1, 0.26) * (1 - P(t, off, 0.18)), P(t, W.add - 0.2, 0.3)));
-      rise(sPlus, t, W.add, W.know, 70); rise(sMinus, t, W.sub, W.know, -70);
-      rise(cmpR, t, W.know + 0.1, W.when); rise(cmpL, t, W.know + 0.5, W.when); rise(cmpS, t, W.bigger, W.when, 40);
-      grp.forEach((g, i) => rise(g, t, [W.rep1, W.rep2, W.rep3][i], W.mult - 0.1));
+      // ١٠ آحاد = ١ عشرة while the bundle is tied; ١٠ عشرات = ١ مئة while the bundles go into the box; ١٠ مئات = ١ ألف with the band
+      const PV: [number, number][] = [[W.tens1, INBOX - 0.05], [INBOX + 0.05, W.thousand - 0.25], [W.thousand + 0.1, W.learn]];
+      pv.forEach((e, i) => rise(e, t, PV[i][0], PV[i][1]));
+      // the white card is there only while it holds something
+      op(card, Math.max(P(t, W.tens1 - 0.1, 0.26) * (1 - P(t, W.learn, 0.18)), P(t, W.add - 0.2, 0.3)));
+      rise(sAdd, t, W.add, W.sub + 0.35); rise(sSub, t, W.sub + 0.35, W.know + 0.3);
+      rise(cmpR, t, W.know + 0.4, W.when, 170); rise(cmpL, t, W.know + 0.7, W.when, -170); rise(cmpS, t, W.bigger, W.when);
+      grp.forEach((g, i) => rise(g, t, [W.rep1, W.rep2, W.rep3][i], W.mult - 0.1, [250, 0, -250][i]));
       gp.forEach((g, i) => rise(g, t, [W.rep2, W.rep3][i] - 0.05, W.mult - 0.1, i ? -125 : 125));
       rise(sTimes, t, W.mult, BACK + 0.4);
       rise(e3, t, W.three, Infinity, 250); rise(eX, t, W.three + 0.6, Infinity, 110); rise(e4, t, W.four, Infinity, -30);
-      rise(eEq, t, W.howMany, Infinity, -170); rise(eQ, t, W.howMany + 0.1, Infinity, -300);
+      rise(eEq, t, W.howMany, Infinity, -170); rise(eQ, t, W.howMany + 0.1, ANS, -300);
+      const a12 = P(t, ANS + 0.05, 0.4); op(e12, a12); if (a12 > 0) e12.setAttribute('transform', `translate(-300 0) scale(${popS(a12)})`);
       const pulse = (e: Element, at: number, x: number) => { const k = pulseK(t, at); if (t > at) e.setAttribute('transform', `translate(${x} 0) scale(${1 + 0.08 * k})`); };
       pulse(eX, W.answer, 110);
     };

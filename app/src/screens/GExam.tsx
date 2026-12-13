@@ -1,30 +1,35 @@
-// The exam of a trip (الصف الثاني · الرياضيات): one question per lesson of the trip (examBlueprint fitted to the grade's
-// sitting cap), chosen from the exam bank so a question seen lately is not repeated (pickQuestions). Every question and
-// card is read aloud (grade 2). No right/wrong during the exam; a short rest after question 6; at the end, the score,
-// the lessons to review («راجعني» comes from the exam answers in the mastery log), and the missed questions with their
-// right answer. The sitting is saved (examSat). Sounds: only the pass.
+// The exams of الصف الثاني · الرياضيات (examPlan, owner decision 2026-12-13): the first exam asks one question from each of
+// the 11 lessons of trip 1; the second (final) asks one from each of the 11 lessons of trip 2 and one review question
+// from trip 1 (the weakest lesson / the one asked longest ago: reviewRotation), last. The questions of a lesson are its
+// exam-bank questions and its review-bank questions, minus any that repeat one of its challenge questions word for word;
+// a question the child has not seen comes first, otherwise the one seen longest ago (pickExam), so a retake does not
+// repeat the last sitting while the lesson has another. Every question and card is read aloud (grade 2). No right/wrong
+// during the exam; a short rest after question 6; at the end, the score, the lessons to review («راجعني» comes from the
+// exam answers in the mastery log), and the missed questions with their right answer. The sitting is saved (examSat).
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, useProfile } from '../state/store';
 import { back } from '../ui/nav';
 import { AR } from '../explainer/core';
-import { BOOK_ID, GRADE, LESSONS, LESSON_NAMES } from '../school/curriculum/g2-math';
-import { loadLessons, type ExamQ } from '../school/curriculum/g2-data';
+import { BOOK_ID, D01, GRADE, LESSONS, LESSON_NAMES } from '../school/curriculum/g2-math';
+import { loadLessons, type ExamQ, type GData } from '../school/curriculum/g2-data';
 import { Cards, Say, type CardView, type Line } from '../school/cui';
 import { GFig, figFor, type Fig } from '../school/gfig';
 import { Voice, loadVoiceIndex } from '../school/voice';
 import { Sfx } from '../school/sfx';
 import { g } from '../school/book';
 import { useMastery, recordOf, statesOf } from '../school/masteryStore';
-import { RULES, bookTitle, examBlueprint, fitExam, pickQuestions, type Grade, type Title } from '../school/mastery';
-import { clock } from '../school/masteryStore';
+import { RULES, bookTitle, examPlan, pickExam, reviewRotation, type Grade, type Title } from '../school/mastery';
+import '../styles/g2-logic.css';
 
 const BOOK = BOOK_ID;
 const L = (id: string | null, text: string): Line => ({ id, text });
 const START = L('ث-امتحان-بداية', 'نبدأ الامتحان. نقرأ كل سؤال جيدًا.');
 const REVIEW = L('ث-امتحان-راجع', 'اقتربنا كثيرًا! نراجع هذه الدروس، ثم نحاول مرة أخرى.');
 const MISSED = L('ث-امتحان-مراجعة-غلط', 'نراجع الأسئلة التي احتاجت مساعدة.');
-const PASS = '{أكملتَ|أكملتِ} نصف الطريق بعقلٍ حاضر.';
+const LIT = L('ث-الجواب', 'هذا هو الجواب الصحيح.');   // the recorded phrase, said under the lit card in the review
+// the pass line of each exam: the first is half the book, the second the whole book
+const PASS = { 1: '{أكملتَ|أكملتِ} نصف الطريق بعقلٍ حاضر.', 2: '{أكملتَ|أكملتِ} الكتاب كلّه بعقلٍ حاضر!' } as const;
 // the title of the book (2-الدروس-التفاعلية.md: «اللقب»), earned by passing the final exam; never taken back
 const TITLE_NAME = '{فارس الأرقام|فارسة الأرقام}';
 const TITLE_LINE = '{نلتَ|نلتِ} لقب {فارس الأرقام|فارسة الأرقام}! بالحساب الصحيح نبني بلدنا.';
@@ -33,15 +38,43 @@ const REST_AFTER = 6;
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const lessonName = (id: string) => LESSON_NAMES[+id.slice(1) - 1] ?? id;
 const blank: Fig = { k: 'eq', text: '؟' };
+/** a picture with its answer filled in (the boxes of a column sum get every digit of the result) */
+const solvedFig = (f: Fig, answer?: string): Fig => (f.k === 'column' ? { ...f, shown: 9, answer } : { ...f, answer });
 
-/** the questions of a sitting: one per lesson of the trip, never one seen in the last week when another is there */
-export function examQuestions(bank: ExamQ[], pid: string, trip: 1 | 2 | 'final'): ExamQ[] {
-  const slots = fitExam(examBlueprint(LESSONS, trip, { from2: 6, from1: 2 }), RULES.examCap[GRADE as Grade]);
-  const pool = bank.map(q => ({ qid: q.qid, lesson: q.lesson }));
-  const rec = recordOf(pid);
-  const ids = pickQuestions(slots, pool, rec.attempts.filter(a => a.book === BOOK), clock.now(), RULES.reuseAfterDays);
-  // a slot with nothing left unseen takes the question of that lesson seen longest ago (the bank has two per lesson)
-  return ids.map((id, i) => bank.find(q => q.qid === id) ?? bank.find(q => q.lesson === slots[i])!).filter(Boolean);
+/** Arabic counted noun for 1-12+ with Eastern digits: «سؤال واحد»، «سؤالان»، «٣ أسئلة»، «١١ سؤالًا». */
+export function countAr(n: number, w: { one: string; two: string; few: string; many: string }): string {
+  if (n === 1) return w.one + ' واحد';
+  if (n === 2) return w.two;
+  const pct = n % 100;
+  return `${AR(n)} ${pct >= 3 && pct <= 10 ? w.few : w.many}`;
+}
+const QUESTIONS = { one: 'سؤال', two: 'سؤالان', few: 'أسئلة', many: 'سؤالًا' };
+
+/** question text compared without spaces, punctuation, marks or the blank's shape */
+const norm = (t: string) => t.replace(/_{2,}/g, '□').replace(/[\u064B-\u0652\u0640\s.,،؛:؟?!…«»"'()\-]/g, '');
+
+/** every question a lesson may ask in an exam: its exam-bank and review-bank questions, none that repeats a challenge question */
+export function examPool(d: GData): ExamQ[] {
+  const challenge = new Map<string, Set<string>>([[D01.id, new Set(D01.challenge.map(q => norm(q.q.text)))]]);
+  for (const l of d.lessons) challenge.set(l.id, new Set(l.challenge.map(q => norm(q.q.text))));
+  const all: ExamQ[] = [...d.exam, ...d.lessons.flatMap(l => l.bank.map(b => ({ qid: b.qid, lesson: l.id, form: 'مراجعة', q: b.q, cards: b.cards })))];
+  const seen = new Set<string>();
+  return all.filter(q => {
+    const t = q.lesson + '|' + norm(q.q.text);
+    if (challenge.get(q.lesson)?.has(norm(q.q.text)) || seen.has(t) || q.cards.filter(c => c.right).length !== 1) return false;
+    seen.add(t); return true;
+  });
+}
+
+/** the questions of a sitting (examPlan + pickExam); a lesson with no question left is skipped, never invented */
+export function examQuestions(d: GData, pid: string, trip: 1 | 'final'): ExamQ[] {
+  const rec = recordOf(pid), attempts = rec.attempts.filter(a => a.book === BOOK);
+  const t1 = LESSONS.filter(l => l.trip === 1).map(l => l.id);
+  const order = trip === 'final' ? reviewRotation(t1, statesOf(rec, BOOK, LESSONS), attempts) : [];
+  const slots = examPlan(LESSONS, trip, RULES.examCap[GRADE as Grade], order);
+  const pool = examPool(d);
+  const ids = pickExam(slots, pool.map(q => ({ qid: q.qid, lesson: q.lesson })), attempts);
+  return ids.map(id => pool.find(q => q.qid === id)).filter((q): q is ExamQ => !!q);
 }
 
 type Phase = { k: 'intro' } | { k: 'q'; i: number } | { k: 'rest' } | { k: 'result' } | { k: 'missed'; j: number };
@@ -53,7 +86,7 @@ export function GExam() {
   useEffect(() => {
     if (!p) return;
     void Sfx.preload(['exam-pass']);
-    Promise.all([loadVoiceIndex(BOOK), loadLessons()]).then(([, d]) => setQs(examQuestions(d.exam, p.id, trip === 2 ? 'final' : 1)));
+    Promise.all([loadVoiceIndex(BOOK), loadLessons()]).then(([, d]) => setQs(examQuestions(d, p.id, trip === 2 ? 'final' : 1)));
     return () => Voice.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trip]);
@@ -67,6 +100,8 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
   const [sel, setSel] = useState<string | null>(null);
   const answers = useRef<{ q: ExamQ; right: boolean; picked: string }[]>([]);
   const [title, setTitle] = useState<Title>('none');
+  const [confirmExit, setConfirmExit] = useState(false);
+  const answeredQ = useRef(-1);   // the question already answered: a fast second touch never answers the next one
   const speak = (ids: (string | null | undefined)[]) => { const l = ids.filter(Boolean) as string[]; return l.length ? Voice.say(BOOK, l, gender) : Promise.resolve(true); };
   const q = phase.k === 'q' ? qs[phase.i] : phase.k === 'missed' ? answers.current.filter(a => !a.right)[phase.j]?.q : null;
 
@@ -88,7 +123,7 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
         const a = answers.current.filter(x => !x.right)[phase.j];
         if (!a) return;
         setCards(a.q.cards.map((c, i) => ({ key: 'm' + i, text: c.text, id: c.id, state: c.right ? 'right' : c.text === a.picked ? 'faded' : 'off' })));
-        await speak(phase.j === 0 ? [MISSED.id, a.q.q.id] : [a.q.q.id]);
+        await speak(phase.j === 0 ? [MISSED.id, a.q.q.id, LIT.id] : [a.q.q.id, LIT.id]);
       }
     })();
     return () => { live = false; };
@@ -96,8 +131,10 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
   }, [phase]);
 
   const answer = (key: string) => {
-    if (phase.k !== 'q') return;
-    const it = qs[phase.i], pick = cards.find(c => c.key === key)!, card = it.cards.find(c => c.text === pick.text)!;
+    if (phase.k !== 'q' || answeredQ.current === phase.i) return;
+    const it = qs[phase.i], pick = cards.find(c => c.key === key), card = pick && it.cards.find(c => c.text === pick.text);
+    if (!card) return;
+    answeredQ.current = phase.i; setSel(null); setCards([]);
     Voice.stop();
     useMastery.getState().answer(pid, { book: BOOK, lesson: it.lesson, qid: it.qid, correct: !!card.right, firstTry: true, ctx: 'exam' });
     answers.current.push({ q: it, right: !!card.right, picked: card.text });
@@ -118,7 +155,7 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
   };
 
   const right = answers.current.filter(a => a.right).length, total = qs.length;
-  const pass = right / total >= RULES.bronze;
+  const pass = total > 0 && right / total >= RULES.bronze;
   const toReview = useMemo(() => [...new Set(answers.current.filter(a => !a.right).map(a => a.q.lesson))],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [phase.k === 'result']);
@@ -126,33 +163,41 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
   // in the exam only the layouts of the book (columns, two numbers to compare, a sequence): no counting aids, no filler
   const qf: Fig | null = q ? figFor(q.q.text, blank) : null;
   const fig = qf && (qf.k === 'column' || qf.k === 'compare' || qf.k === 'seq') ? qf : null;
-  const head = trip === 2 ? 'الامتحان الأخير' : 'الامتحان الأول';
-  const titled = phase.k === 'result' && pass && trip === 2; // the degree shows once the lessons give one
+  const head = trip === 2 ? 'الامتحان الثاني' : 'الامتحان الأول';
+  // the title line only when a title was really earned; otherwise the pass line of this exam
+  const titled = phase.k === 'result' && pass && trip === 2 && title !== 'none';
   const num = phase.k === 'q' ? phase.i + 1 : phase.k === 'rest' ? REST_AFTER : total;
+  // the intro: how many questions, and where they come from (exam 2: trip 2, then review from trip 1)
+  const fromTrip2 = qs.filter(x => LESSONS.find(l => l.id === x.lesson)?.trip === 2).length, review = total - fromTrip2;
+  const intro = trip === 2 && review > 0
+    ? `${countAr(total, QUESTIONS)}: سؤال من كل درس من دروس الرحلة الثانية، ${review === 1 ? 'وسؤال للمراجعة' : review === 2 ? 'وسؤالان للمراجعة' : `و${countAr(review, QUESTIONS)} للمراجعة`} من الرحلة الأولى.`
+    : `${countAr(total, QUESTIONS)}: سؤال من كل درس.`;
+  // the question number as a small label (never a big number in the picture area, which looked like part of the question)
+  const chip = phase.k === 'q' ? `السؤال ${AR(phase.i + 1)} من ${AR(total)}` : phase.k === 'missed' ? `نراجع ${AR(phase.j + 1)} من ${AR(missedN)}` : null;
 
   return (
-    <div className="screen cl-screen ge-screen" dir="rtl">
+    <div className={'screen cl-screen ge-screen' + ((phase.k === 'q' || phase.k === 'missed') && !fig ? ' ge-nofig' : '')} dir="rtl">
       <header className="cl-top">
-        <button className="cl-exit" aria-label="خروج من الامتحان" onClick={() => { Voice.stop(); back('cbook'); }}>
+        <button className="cl-exit" aria-label="خروج من الامتحان" onClick={() => { if (phase.k === 'q' || phase.k === 'rest') { setConfirmExit(true); return; } Voice.stop(); back('cbook'); }}>
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
         <h1 className="cx-title">{head}</h1>
         {(phase.k === 'q' || phase.k === 'rest') && <span className="cx-bar" aria-label={`السؤال ${AR(num)} من ${AR(total)}`}><i style={{ width: `${(num / total) * 100}%` }} /></span>}
       </header>
       <main className="cl-stage">
-        {(phase.k === 'q' || phase.k === 'missed') && fig && <GFig fig={phase.k === 'missed' ? { ...fig, answer: q!.cards.find(c => c.right)?.text } : fig} label={head} />}
-        {(phase.k === 'q' || phase.k === 'missed') && !fig && <p className="ge-num">{phase.k === 'q' ? AR(phase.i + 1) : '✓'}</p>}
+        {(phase.k === 'q' || phase.k === 'missed') && fig && <GFig fig={phase.k === 'missed' ? solvedFig(fig, q!.cards.find(c => c.right)?.text) : fig} label={head} />}
         {phase.k !== 'q' && phase.k !== 'missed' && (
           <motion.div className="cl-done" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}>
-            {phase.k === 'intro' && <><div className="cl-done-mark">{AR(total)}</div><p className="cl-done-line">{g(`${AR(total)} أسئلة، من كل درس سؤال.`, gender)}</p></>}
-            {phase.k === 'rest' && <><div className="cl-done-mark">{AR(REST_AFTER)} / {AR(total)}</div><p className="cl-done-line">{g('استراحة قصيرة. {تنفّس|تنفّسي} ثم نكمل.', gender)}</p></>}
+            {phase.k === 'intro' && <><div className="cl-done-mark">{AR(total)}</div><p className="cl-done-line">{intro}</p></>}
+            {/* «٦ من ١١» in words (a slash read as a fraction) */}
+            {phase.k === 'rest' && <><div className="cl-done-mark ge-count">{`${AR(REST_AFTER)} من ${AR(total)}`}</div><p className="cl-done-line">{g('استراحة قصيرة. {تنفّس|تنفّسي} ثم نكمل.', gender)}</p></>}
             {phase.k === 'result' && <>
-              <div className="cl-done-mark">{AR(right)} / {AR(total)}</div>
+              <div className="cl-done-mark ge-count">{`${AR(right)} من ${AR(total)}`}</div>
               {titled && <motion.div className="ge-title" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
                 <span className="ge-title-name">{g(TITLE_NAME, gender)}</span>
-                {title !== 'none' && <span className={'ge-title-degree ' + title}>{DEGREE[title]}</span>}
+                <span className={'ge-title-degree ' + title}>{DEGREE[title]}</span>
               </motion.div>}
-              <p className="cl-done-line">{titled ? g(TITLE_LINE, gender) : pass ? g(PASS, gender) : g(REVIEW.text, gender)}</p>
+              <p className="cl-done-line">{titled ? g(TITLE_LINE, gender) : pass ? g(PASS[trip], gender) : g(REVIEW.text, gender)}</p>
               {toReview.length > 0 && <p className="cl-done-learned">{'نراجع: ' + toReview.map(lessonName).join('، ')}</p>}
             </>}
           </motion.div>
@@ -160,8 +205,9 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
       </main>
       <section className="cl-panel" aria-live="polite">
         {phase.k === 'intro' && <Say book={BOOK} line={START} gender={gender} />}
+        {chip && <p className="ge-qchip">{chip}</p>}
         {q && <Say book={BOOK} line={q.q} gender={gender} />}
-        {phase.k === 'missed' && <Say book={BOOK} line={L(null, 'الجواب الصحيح مضيء.')} gender={gender} kind="note" />}
+        {phase.k === 'missed' && <Say book={BOOK} line={LIT} gender={gender} kind="note" />}
         {(phase.k === 'q' || phase.k === 'missed') && cards.length > 0 && (
           <Cards book={BOOK} cards={cards} gender={gender} selected={sel} numeric={cards.every(c => /^[٠-٩]+$/.test(c.text))}
             onSelect={k => phase.k === 'q' && setSel(k)} onAnswer={answer} />
@@ -178,6 +224,15 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
           ? <button className="cbtn" onClick={() => setPhase({ k: 'missed', j: phase.j + 1 })}>التالي</button>
           : <button className="cbtn" onClick={() => { Voice.stop(); back('cbook'); }}>رجوع للكتاب</button>)}
       </footer>
+      {confirmExit && (
+        <div className="cl-modal" role="dialog" aria-modal="true">
+          <div className="cl-modal-box">
+            <p>{g('نخرج من الامتحان؟ {ستبدأ|ستبدئين} الامتحان من أوّله في المرّة القادمة.', gender)}</p>
+            <button className="cbtn" onClick={() => setConfirmExit(false)}>نكمّل الامتحان</button>
+            <button className="cbtn ghost" onClick={() => { Voice.stop(); back('cbook'); }}>نخرج</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

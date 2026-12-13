@@ -1,10 +1,13 @@
 // الصف الثاني · الرياضيات · الشرح الثاني (قبل د12). 45.9 s of narration (شرح2.mp3, شرح2-توقيت.json), as recorded.
 // Design (proposal «أكواب الأصدقاء», chosen over a bakery tray and over plain dots: the narration itself names pencils and
 // friends, and a cup per friend makes «each takes as many as his friend» something a child can see and count):
-//   ١ الخطّاف   twelve coloured pencils drop on the desk; three friends (the app's own guest pictures) with a cup each.
-//              «مثل صاحبه»: the three cups glow one after another (they must end up equal).
-//   ٢ الفكرة    the pencils line up as two rows of six (جدول الستة), then three rows of four (the multiplication that will
-//              help); «توزيعٌ بالتساوي»: one round at a time, one pencil to each cup, until each cup holds four.
+//   ١ الخطّاف   twelve coloured pencils drop into ONE row with a clear gap between each (easy to count); three friends (the
+//              app's own guest pictures), each sitting BESIDE their own cup on their own mat, so the pencils in a cup never
+//              cover a child's picture (review item 56). «مثل صاحبه»: the three places glow one after another.
+//   ٢ الفكرة    «جدول السّتّة»: the row splits into two ringed groups of six (٢ × ٦ = ١٢). «يساعدنا الضّرب»: the pencils move into
+//              three ringed groups of four, one group above each cup (٣ × ٤ = ١٢: ٣ groups of ٤, as in د07).
+//              «توزيعٌ بالتساوي»: one round at a time every friend gets one pencil, dropped straight down into the cup under
+//              it; a badge under each cup counts ١ … ٤ (١٢ ÷ ٣ = ٤).
 //   ⟶ pan      the desk slides away; four cards of what comes next:
 //   ٣ الرحلة    metre stick on a cloth, a scale with meat (١ كيلوجرام), the week and the months lighting up, three shapes drawn.
 //              The camera visits each card as it is named, then shows the four together.
@@ -13,7 +16,7 @@
 // Pencil: the shapes of Openclipart 214636 «Color Pencil» (GusEinstein, CC0), recoloured. Cup, cloth, meat: Openclipart
 // 191182, 239537, 175668 (CC0, art/school/g2-math/credits.json). Friends: the app's guest pictures (art/avatars).
 // Book colours: tens teal, the thousand / titles purple, groups coral. Every beat starts on a word start.
-import { AR, P, E, cl, lerp, type Scene, type Win } from '../../core';
+import { P, E, cl, lerp, setNum, type Scene, type Win } from '../../core';
 
 const C = {
   paper: '#FBF3E4', desk: '#EADBC2', ink: '#26364A', soft: '#6B7A8C', white: '#FFFFFF', card: '#FFFDF8', line: '#E3D3B8',
@@ -30,19 +33,33 @@ const W = {
   atEnd: 37.48, book: 38.28, challenge: 39.08, waits: 40.8, title: 42.2, knight: 42.84, ready: 44.36, end: 45.88,
 };
 export const TOTAL = W.end + 1.0;
+
+/** the captions write the spoken numbers as digits (review item 55): narration word -> what the caption shows
+ *  ('' joins the word to the one before: «اثنا عَشَر» -> «١٢») */
+export const SAY_NUM: Record<string, string> = { 'اثنا': '١٢', 'عَشَر': '', 'وثلاثة': 'و٣', 'السّتّة،': '٦،', 'أربعة': '٤' };
+/** shown on the stage before the start (no voice: a short line of what the explainer is about) */
+export const POSTER = 'نوزّع بالتساوي، ثم نقيس ونَزِن ونرسم الأشكال';
 const ART = (f: string) => new URL(f, document.baseURI).href;
 
 // ---- world A: the desk (x 0..1000)
-const FX = [780, 500, 220];                         // the three friends, the first on the right
-const FY = 585, FR = 78, CUP = { w: 132, h: 132 * 314 / 236, top: 690 };
-const PS = 0.36, PH = 320;                          // pencil scale and length (tip at 0,0, pointing up)
+const FX = [790, 500, 210];                         // the three friends' places, the first on the right
+const CUP = { w: 108, h: 108 * 314 / 236, top: 520 };
+const CUPX = (r: number) => FX[r] - 50, AVX = (r: number) => FX[r] + 70, FR = 50;
+const FY = CUP.top + CUP.h / 2 - 4;                 // a friend sits beside their cup (never under its pencils)
+const BADGE_Y = CUP.top + CUP.h + 52;
+const MAT = { x: (r: number) => FX[r] - 118, w: 256, y: CUP.top - 74, h: BADGE_Y + 48 - (CUP.top - 74) };
+const PS = 0.42, PH = 320, PL = PH * PS;            // pencil scale and drawn length (tip at 0,0, pointing up)
 const PAL = ['#E2643F', '#2F7FD1', '#3BA55C', '#E2A93B', '#8E5BD1', '#E0533D'];
-const pile = (i: number) => ({ x: 500 + ((i % 6) - 2.5) * 62 + ((i * 37) % 17) - 8, y: 150 + Math.floor(i / 6) * 150 + ((i * 53) % 23) - 11, r: ((i * 47) % 120) - 60 });
-const rows2 = (i: number) => ({ x: 500 + (2.5 - (i % 6)) * 66, y: 120 + Math.floor(i / 6) * 175, r: 0 });
-const rows3 = (i: number) => ({ x: 500 + (1.5 - (i % 4)) * 74, y: 80 + Math.floor(i / 4) * 145, r: 0 });
-// the deal: round c takes one pencil from each row; row r goes to friend r
+const ROW_Y = 110, GRP_Y = 290;
+type Pt = { x: number; y: number; r: number };
+const row1 = (i: number): Pt => ({ x: 500 + (5.5 - i) * 66, y: ROW_Y, r: 0 });                                   // one row of twelve, the first on the right
+const rows2 = (i: number): Pt => ({ x: 500 + (i < 6 ? 215 : -215) + (2.5 - (i % 6)) * 34, y: ROW_Y, r: 0 });       // two groups of six
+const grp3 = (i: number): Pt => ({ x: CUPX(Math.floor(i / 4)) + (1.5 - (i % 4)) * 26, y: GRP_Y, r: 0 });         // three groups of four, above the cups
+const G2X = [715, 285];
+// the deal: in round c each friend r gets pencil c of the group above their cup
 const DEAL = (k: number) => 18.0 + k * 0.31;        // pencil k leaves (k = round * 3 + friend)
-const inCup = (r: number, c: number) => ({ x: FX[r] + (c - 1.5) * 20, y: CUP.top - 62, r: (c - 1.5) * 7 });
+const LAND = 0.45;                                  // seconds from leaving the group to standing in the cup
+const inCup = (r: number, c: number): Pt => ({ x: CUPX(r) + (c - 1.5) * 17, y: CUP.top - 50, r: (c - 1.5) * 8 });
 
 // ---- world B: four cards of what comes next
 const BX = 1700, TW = 440, TH = 400;
@@ -53,7 +70,7 @@ const CXW = 3200, STEPS = 22, SX = (i: number) => CXW + 430 - i * 40, SY = (i: n
 type Key = { at: number; d: number; P: Win; L: Win };
 const zoom = (i: number): { P: Win; L: Win } => ({ P: { x: TILE[i].x, y: TILE[i].y, w: 500, h: 470 }, L: { x: TILE[i].x, y: TILE[i].y, w: 640, h: 470 } });
 const KEYS: Key[] = [
-  { at: 0, d: 0, P: { x: 500, y: 480, w: 900, h: 1000 }, L: { x: 500, y: 480, w: 1300, h: 900 } },
+  { at: 0, d: 0, P: { x: 500, y: 420, w: 920, h: 880 }, L: { x: 500, y: 420, w: 1300, h: 860 } },
   { at: W.then3 - 0.3, d: 1.1, P: { x: BX, y: 490, w: 1000, h: 960 }, L: { x: BX, y: 490, w: 1260, h: 950 } },
   { at: W.measureB - 0.25, d: 0.8, ...zoom(0) },
   { at: W.weighB - 0.2, d: 0.8, ...zoom(1) },
@@ -74,7 +91,7 @@ function camera(t: number, portrait: boolean): Win {
 
 /** reduced motion: each beat jumps to its settled picture */
 export const STILLS: [number, number][] = [
-  [0, 1.9], [W.three, 3.4], [W.how, 4.5], [W.like, 8.3], [W.six, 12.1], [W.helps, 16.1], [W.divB, DEAL(11) + 0.5], [W.four, 23.0],
+  [0, 1.9], [W.three, 3.4], [W.how, 4.5], [W.like, 8.3], [W.six, 12.9], [W.helps, 17.1], [W.divB, DEAL(11) + 0.5], [W.four, 23.0],
   [W.then3 - 0.3, 26.2], [W.measureB - 0.25, 29.3], [W.weighB - 0.2, 31.0], [W.know - 0.2, 34.9], [W.draw - 0.2, 36.8], [W.shapes + 0.9, 37.3],
   [W.atEnd - 0.4, 39.0], [W.challenge, 39.8], [W.title, 43.6], [W.ready, TOTAL],
 ];
@@ -91,14 +108,15 @@ export const scene: Scene = {
 
     // ================= world A: the desk
     const worldA = el('g', {}, a.hero);
-    el('ellipse', { cx: 500, cy: CUP.top + CUP.h - 6, rx: 440, ry: 34, fill: C.desk, opacity: 0.8 }, worldA);
-    // the friends: a picture in a round frame, a cup in front of each
-    const friends = FX.map((x, i) => {
+    const RING = [C.grp, C.ten, C.hund], TINT = ['#FBE6DC', '#DDF0EA', '#ECE3F7'];
+    // each friend's place: a soft mat holding the picture and the cup side by side, and the count badge under the cup
+    const mats = FX.map((_, r) => el('rect', { x: MAT.x(r), y: MAT.y, width: MAT.w, height: MAT.h, rx: 30, fill: TINT[r], opacity: 0.75 }, worldA));
+    const friends = FX.map((_, i) => {
       const g = el('g', {}, worldA), id = 'fr' + i;
       const clip = el('clipPath', { id }, a.defs); el('circle', { cx: 0, cy: 0, r: FR }, clip);
-      el('circle', { cx: 0, cy: 0, r: FR + 7, fill: C.white, stroke: [C.grp, C.ten, C.hund][i], 'stroke-width': 6 }, g);
+      el('circle', { cx: 0, cy: 0, r: FR + 6, fill: C.white, stroke: RING[i], 'stroke-width': 6 }, g);
       img(`art/avatars/${['g1', 'g7', 'g4'][i]}.webp`, -FR, -FR, 2 * FR, 2 * FR, g, { 'clip-path': `url(#${id})`, preserveAspectRatio: 'xMidYMin slice' });
-      tr(g, x, FY); return g;
+      tr(g, AVX(i), FY); return g;
     });
     // the pencil (Openclipart 214636, recoloured): body, wood cone, lead; tip at 0,0
     const pencil = (col: string, p: Element) => {
@@ -113,10 +131,20 @@ export const scene: Scene = {
     };
     const penLayer = el('g', {}, worldA);
     const pens = Array.from({ length: 12 }, (_, i) => pencil(PAL[i % PAL.length], penLayer));
-    const cups = FX.map(x => { const g = el('g', {}, worldA); img('art/school/g2-math/cup.webp', x - CUP.w / 2, CUP.top, CUP.w, CUP.h, g); return g; });
-    const glow = FX.map(x => el('ellipse', { cx: x, cy: CUP.top + CUP.h / 2, rx: CUP.w * 0.75, ry: CUP.h * 0.68, fill: 'none', stroke: C.gold, 'stroke-width': 8, opacity: 0 }, worldA));
-    const counts = FX.map(x => { const g = el('g', {}, worldA); el('circle', { cx: 0, cy: 0, r: 40, fill: C.white, stroke: C.ten, 'stroke-width': 5 }, g); ann(txt(AR(4), 0, 3, 50, C.tenDark, g)); tr(g, x, CUP.top + CUP.h + 50); return g; });
-    const qMark = ann(txt('؟', 500, 445, 100, C.grpText, worldA));
+    const cups = FX.map((_, r) => { const g = el('g', {}, worldA); img('art/school/g2-math/cup.webp', CUPX(r) - CUP.w / 2, CUP.top, CUP.w, CUP.h, g); return g; });
+    const glow = FX.map((_, r) => el('rect', { x: MAT.x(r) - 4, y: MAT.y - 4, width: MAT.w + 8, height: MAT.h + 8, rx: 34, fill: 'none', stroke: C.gold, 'stroke-width': 8, opacity: 0 }, worldA));
+    // how many pencils are in each cup so far (١ … ٤)
+    const counts = FX.map((_, r) => { const g = el('g', {}, worldA); el('circle', { cx: 0, cy: 0, r: 38, fill: C.white, stroke: C.ten, 'stroke-width': 5 }, g);
+      const n = ann(txt('', 0, 3, 48, C.tenDark, g)); tr(g, CUPX(r), BADGE_Y); return { g, n }; });
+    // the groups of the multiplication: two groups of six, then three groups of four (each ringed, its size on a badge)
+    const frame = (cx: number, cy: number, w: number, h: number, n: number, ly: number) => {
+      const g = el('g', {}, worldA), ring = el('rect', { x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 24, fill: 'none', stroke: C.grp, 'stroke-width': 6 }, g);
+      const lb = el('g', {}, g); el('circle', { cx: 0, cy: 0, r: 30, fill: C.white, stroke: C.grp, 'stroke-width': 4 }, lb);
+      setNum(ann(txt('', 0, 3, 40, C.grpText, lb)), n); tr(lb, cx, ly); return { g, ring, lb, ly, cx };
+    };
+    const frames2 = G2X.map(x => frame(x, ROW_Y + PL / 2, 232, PL + 40, 6, ROW_Y + PL + 56));
+    const frames3 = FX.map((_, r) => frame(CUPX(r), GRP_Y + PL / 2, 130, PL + 36, 4, GRP_Y - 50));
+    const qMark = ann(txt('؟', 500, 370, 100, C.grpText, worldA));
 
     // ================= world B: the four cards
     const worldB = el('g', {}, a.hero);
@@ -132,13 +160,13 @@ export const scene: Scene = {
     const sticks = [0, 1, 2].map(k => { const g = el('g', {}, tiles[0]);
       el('rect', { x: 0, y: 0, width: 122, height: 30, rx: 6, fill: '#F2C94C', stroke: '#B9902A', 'stroke-width': 2 }, g);
       for (let j = 1; j < 10; j++) el('rect', { x: j * 12.2 - 1, y: 0, width: 2, height: 11, fill: '#8A6A1A' }, g);
-      ann(txt(AR(k + 1), 61, 140, 34, C.tenDark, g)); tr(g, 190 - (k + 1) * 126 + 2, -30); return g; });
+      setNum(ann(txt('', 61, 140, 34, C.tenDark, g)), k + 1); tr(g, 190 - (k + 1) * 126 + 2, -30); return g; });
     // card 2: a scale; the meat comes down; the reading
     const sc = el('g', {}, tiles[1]);
     el('rect', { x: -150, y: 40, width: 300, height: 110, rx: 20, fill: '#E8E2D6', stroke: '#A59A86', 'stroke-width': 3 }, sc);
     el('rect', { x: -175, y: 22, width: 350, height: 22, rx: 10, fill: '#C9C1B1', stroke: '#A59A86', 'stroke-width': 3 }, sc);
     el('rect', { x: -110, y: 66, width: 220, height: 64, rx: 12, fill: '#24382B' }, sc);
-    const zero = ann(txt(AR(0), 0, 98, 38, '#9BF0B0', sc)), reading = ann(txt('١ كيلوجرام', 0, 98, 34, '#9BF0B0', sc));
+    const zero = ann(txt('', 0, 98, 38, '#9BF0B0', sc)), reading = ann(txt('', 0, 98, 34, '#9BF0B0', sc)); setNum(zero, 0); setNum(reading, '١ كيلوجرام');
     const meat = img('art/school/g2-math/meat.webp', -70, -130, 140, 155, tiles[1]);
     // card 3: seven days, twelve months
     const days = Array.from({ length: 7 }, (_, i) => el('rect', { x: 165 - i * 55 - 46, y: -100, width: 46, height: 46, rx: 10, fill: C.white, stroke: C.line, 'stroke-width': 3 }, tiles[2]));
@@ -169,8 +197,8 @@ export const scene: Scene = {
 
     // ================= the symbol strip (logical 1000 × 220)
     const card = el('rect', { x: -470, y: -92, width: 940, height: 184, rx: 46, fill: C.white, stroke: '#E2D6C2', 'stroke-width': 3 }, a.sym);
-    const S = (s: string, col: string, size = 104) => txt(s, 0, 6, size, col, a.sym);
-    const s12 = S(AR(12), C.grpText), s3 = S(AR(3), C.tenDark), sQ = S('؟', C.ink);
+    const S = (s: string, col: string, size = 104) => { const e = txt('', 0, 6, size, col, a.sym); setNum(e, s); return e; };
+    const s12 = S('١٢', C.grpText), s3 = S('٣', C.tenDark), sQ = S('؟', C.ink);
     const e6 = S('٢ × ٦ = ١٢', C.ink, 96), e34 = S('٣ × ٤ = ١٢', C.ink, 96), eD = S('١٢ ÷ ٣ = ؟', C.ink, 96), eD4 = S('١٢ ÷ ٣ = ٤', C.tenDark, 96);
     const wM = S('المتر', C.hundDark, 92), wK = S('الكيلوجرام', C.hundDark, 88), wW = S('الأسبوع = ٧ أيام', C.ink, 80), wY = S('السنة = ١٢ شهرًا', C.ink, 80);
     const wF = S('فارس الأرقام', C.hundDark, 92);
@@ -189,23 +217,35 @@ export const scene: Scene = {
       op(worldB, P(t, W.then3 - 0.4, 0.3) * (1 - P(t, W.atEnd + 0.5, 0.4, 'ic')));
       op(worldC, P(t, W.atEnd - 0.5, 0.3));
 
-      // ---------- ١ the pencils drop, the friends come with their cups
-      const toRows2 = P(t, W.six, 0.8, 'ioc'), toRows3 = P(t, W.helps, 0.8, 'ioc');
+      // ---------- ١ twelve pencils drop into one row; the friends come, each beside their cup
+      const toRows2 = P(t, W.six, 0.8, 'ioc'), toG3 = P(t, W.helps, 0.8, 'ioc');
+      const inCupNow = [0, 0, 0];
       pens.forEach((g, i) => {
-        const arrive = P(t, 0.05 + i * 0.1, 0.4, 'oc');
-        const a0 = pile(i), b = rows2(i), c3 = rows3(i);
-        let x = lerp(lerp(a0.x, b.x, toRows2), c3.x, toRows3), y = lerp(lerp(a0.y, b.y, toRows2), c3.y, toRows3) - 180 * (1 - arrive);
-        let r = lerp(lerp(a0.r, b.r, toRows2), c3.r, toRows3), s = PS;
-        // the deal: row = friend, column = round
-        const row = Math.floor(i / 4), col = i % 4, k = col * 3 + row, q = P(t, DEAL(k), 0.45, 'ioc'), to = inCup(row, col);
-        if (q > 0) { x = lerp(x, to.x, q); y = lerp(y, to.y, q) - 120 * Math.sin(Math.PI * q); r = lerp(r, to.r, q); s = lerp(PS, PS * 0.92, q); }
-        op(g, Math.min(1, arrive * 2)); tr(g, x, y, s, r);
+        const arrive = P(t, 0.05 + i * 0.08, 0.4, 'oc');
+        const a0 = row1(i), b = rows2(i), c3 = grp3(i);
+        let x = lerp(lerp(a0.x, b.x, toRows2), c3.x, toG3), y = lerp(lerp(a0.y, b.y, toRows2), c3.y, toG3) - 160 * (1 - arrive);
+        let r = 0;
+        // the deal: pencil c of group r goes into cup r in round c
+        const row = Math.floor(i / 4), col = i % 4, k = col * 3 + row, q = P(t, DEAL(k), LAND, 'ioc'), to = inCup(row, col);
+        if (q > 0) { x = lerp(x, to.x, q); y = lerp(y, to.y, q) - 40 * Math.sin(Math.PI * q); r = lerp(0, to.r, q); }
+        if (q >= 1) inCupNow[row]++;
+        op(g, Math.min(1, arrive * 2)); tr(g, x, y, PS, r);
       });
-      friends.forEach((g, i) => { const k = P(t, W.three + i * 0.18, 0.35); op(g, k); tr(g, FX[i], FY, popS(k)); });
+      mats.forEach((m, i) => op(m, 0.75 * P(t, W.three + i * 0.18, 0.35)));
+      friends.forEach((g, i) => { const k = P(t, W.three + i * 0.18, 0.35); op(g, k); tr(g, AVX(i), FY, popS(k)); });
       cups.forEach((g, i) => op(g, P(t, W.friends + i * 0.12, 0.3)));
       glow.forEach((e, i) => op(e, Math.max(pulseK(t, W.like + i * 0.22), pulseK(t, W.four + 0.1))));
       op(qMark, P(t, W.how, 0.3) * (1 - P(t, W.finish, 0.3)));
-      counts.forEach((g, i) => { const k = P(t, W.four + i * 0.12, 0.3); op(g, k); tr(g, FX[i], CUP.top + CUP.h + 50, popS(k)); });
+      const fr = (f: { g: SVGGElement; ring: SVGRectElement; lb: SVGGElement; ly: number; cx: number }, on: number, off: number) => {
+        const k = P(t, on, 0.45, 'ios'); draw(f.ring, k); op(f.g, (k > 0 ? 1 : 0) * (1 - P(t, off, 0.3)));
+        const l = P(t, on + 0.3, 0.3); op(f.lb, l); tr(f.lb, f.cx, f.ly, popS(l));
+      };
+      frames2.forEach((f, i) => fr(f, W.six + 0.75 + i * 0.25, W.helps - 0.1));
+      frames3.forEach((f, i) => fr(f, W.helps + 0.8 + i * 0.2, DEAL(0) - 0.15));
+      counts.forEach((c, r) => {
+        const n = inCupNow[r]; op(c.g, n ? 1 : 0); if (n) setNum(c.n, n);
+        tr(c.g, CUPX(r), BADGE_Y, (n ? 1 : 0.6) * (1 + 0.18 * Math.max(...[0, 1, 2, 3].map(c => pulseK(t, DEAL(c * 3 + r) + LAND)), pulseK(t, W.four + r * 0.12))));
+      });
 
       // ---------- ٣ the four cards
       tiles.forEach((g, i) => { const k = P(t, [W.measure, W.weigh, W.know, W.draw][i], 0.35); op(g, k); tr(g, TILE[i].x, TILE[i].y, popS(k)); });
@@ -214,9 +254,9 @@ export const scene: Scene = {
       set(meat, { y: lerp(-170, -128, drop) }); op(meat, P(t, W.weighB - 0.3, 0.3));
       op(reading, P(t, W.kilo, 0.25)); op(zero, 1 - P(t, W.kilo, 0.25));
       days.forEach((d, i) => set(d, { fill: t >= W.days + i * 0.14 ? C.tenSoft : C.white, stroke: t >= W.days + i * 0.14 ? C.ten : C.line }));
-      const nd = days.filter((_, i) => t >= W.days + i * 0.14).length; dayN.textContent = nd ? AR(nd) : '';
+      const nd = days.filter((_, i) => t >= W.days + i * 0.14).length; setNum(dayN, nd ? String(nd) : '');
       months.forEach((m, i) => set(m, { fill: t >= W.year + i * 0.06 ? '#E6DAF5' : C.white, stroke: t >= W.year + i * 0.06 ? C.hund : C.line }));
-      const nm = months.filter((_, i) => t >= W.year + i * 0.06).length; monN.textContent = nm ? AR(nm) : '';
+      const nm = months.filter((_, i) => t >= W.year + i * 0.06).length; setNum(monN, nm ? String(nm) : '');
       [tri, sq, ci].forEach((e, i) => { const k = P(t, W.shapes + i * 0.3, 0.5, 'ios'); draw(e as SVGElement, k); op(e, k > 0 ? 1 : 0); });
 
       // ---------- ٤ the staircase, the star, the medal

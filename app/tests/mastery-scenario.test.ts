@@ -86,3 +86,19 @@ test('stored records migrate; unreadable or newer ones are refused', () => {
   assert.equal(R.migrateRecord({ id: 'x', schema: 99, attempts: [], completed: {} }), null);
   assert.equal(R.migrateRecord({ nope: 1 }), null);
 });
+
+test('a lesson left in the middle keeps the stage it reached; finishing clears it; bad data starts from the beginning', () => {
+  let r = R.blankRecord('c');
+  assert.equal(R.resumeStage(r, BOOK, 'ت01', 4), 0, 'nothing saved: the beginning');
+  r = R.resumeAt(r, BOOK, 'ت01', 3);
+  assert.equal(R.resumeStage(r, BOOK, 'ت01', 4), 3);
+  assert.equal(R.resumeAt(r, BOOK, 'ت01', 3), r, 'the same stage again changes nothing (no save)');
+  assert.equal(r.attempts.length, 0, 'the answer log is not touched');
+  assert.equal(R.resumeStage(r, BOOK, 'ت01', 2), 2, 'never past the last stage the lesson allows');
+  r = R.resumeAt(r, BOOK, 'ت01', null);
+  assert.equal(R.resumeStage(r, BOOK, 'ت01', 4), 0, 'cleared when the lesson is finished');
+  const odd = { ...R.blankRecord('o'), resume: { [BOOK]: { 'ت01': -2 as number } } };
+  assert.equal(R.resumeStage(odd, BOOK, 'ت01', 4), 0);
+  const old = R.migrateRecord({ id: 'x', attempts: [], completed: {} })!;
+  assert.equal(R.resumeStage(old, BOOK, 'ت01', 4), 0, 'records from before the field have none');
+});

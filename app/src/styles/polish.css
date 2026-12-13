@@ -318,6 +318,10 @@
 /* 2. top bar: the title and the player picture each keep their own room; the title shrinks before it is cut */
 .topbar-start { flex: none; }
 .topbar-title { min-width: 0; max-width: 100%; }
+/* above phone width the side columns never get narrower than what they hold (back button + player pill on one side,
+   the menu on the other), so a title can never slide under the player's badge; the title alone gives way */
+.topbar > .topbar-start { min-width: max-content; }
+@media (min-width: 481px) { .topbar { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); } }
 @media (max-width: 480px) {
   .topbar { grid-template-columns: auto minmax(0, 1fr) auto !important; column-gap: 8px; }
   .topbar-title { font-size: 18px; padding: 6px 14px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
@@ -415,12 +419,14 @@
 .classroom { position: relative; margin: 4px var(--gutter) 0; height: clamp(250px, 38vh, 380px); border-radius: 24px; overflow: hidden;
   background: linear-gradient(180deg, #F3E3C4 0%, #EAD3A8 70%, #C89B66 70%, #B98A57 100%); border: 1px solid rgba(201, 150, 60, .45);
   box-shadow: 0 16px 32px -18px rgba(91, 59, 38, .5); contain: paint; }
-.chalkboard { position: absolute; top: 8%; inset-inline: 34% 5%; height: 50%; border-radius: 10px; background: radial-gradient(120% 90% at 40% 30%, #3F6B52, #2F5241);
-  border: 10px solid #8A5A3B; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .15), 0 8px 16px -8px rgba(43, 33, 24, .6); }
-.chalk { position: absolute; color: #F4F1E8; font: 400 clamp(20px, 3.2vw, 34px)/1 var(--f-display); opacity: .92; text-shadow: 0 0 1px rgba(255, 255, 255, .6); }
-.chalk.c1 { top: 16%; inset-inline-end: 10%; } .chalk.c2 { top: 52%; inset-inline-start: 10%; } .chalk.c3 { top: 18%; inset-inline-start: 12%; font-family: var(--f-read-en); }
+.chalkboard { position: absolute; top: 7%; inset-inline: 22%; height: 56%; border-radius: 10px; background: radial-gradient(120% 90% at 40% 30%, #3F6B52, #2F5241);
+  border: 10px solid #8A5A3B; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .15), 0 8px 16px -8px rgba(43, 33, 24, .6);
+  /* the three chalk lines stand one under the other in the middle of the board: Arabic, the sum, English */
+  display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 2% 6%; }
+.chalk { position: static; color: #F4F1E8; font: 400 clamp(20px, 4.4vh, 34px)/1.1 var(--f-display); opacity: .92; text-shadow: 0 0 1px rgba(255, 255, 255, .6); white-space: nowrap; }
+.chalk.c3 { font-family: var(--f-read-en); }
 .chalk-tray { position: absolute; inset: auto -10px -16px -10px; height: 8px; background: #6E4A30; border-radius: 3px; }
-.teacher { position: absolute; top: 6%; bottom: 0; inset-inline-start: 1%; width: 34%; }
+.teacher { position: absolute; top: 6%; bottom: 0; inset-inline-start: 1%; width: 34%; z-index: 1; }
 .desk { position: absolute; bottom: 0; inset-inline-end: 8%; width: 34%; height: 20%; background: linear-gradient(180deg, #A9744A, #8A5A3B); border-radius: 8px 8px 0 0; box-shadow: 0 -2px 0 #C68E5E inset; }
 .school-line { position: absolute; top: 10px; inset-inline: 0; display: flex; justify-content: center; z-index: 3; }
 .bookshelf { margin: 16px var(--gutter) 0; padding: 16px; border-radius: 22px; background: rgba(255, 251, 243, .9); border: 1px solid rgba(201, 166, 118, .45); box-shadow: 0 12px 26px -16px rgba(91, 59, 38, .45); }
@@ -495,7 +501,8 @@
 .tray-bar { display: block; width: 80%; height: 8px; border-radius: 999px; background: rgba(201, 166, 118, .3); overflow: hidden; }
 .tray-bar i { display: block; height: 100%; background: var(--ink); opacity: .7; border-radius: inherit; }
 
-@media (max-width: 480px) { .chalkboard { inset-inline: 38% 4%; border-width: 7px; } .teacher { width: 40%; } .chalk { font-size: 20px; } .chalk.c2 { inset-inline-start: 6%; } }
+/* phones: the teacher needs about a third of the room, so the board leans away from him (still with even margins inside) */
+@media (max-width: 480px) { .chalkboard { inset-inline: 37% 5%; border-width: 7px; } .teacher { width: 40%; } .chalk { font-size: 20px; } }
 .book-glyph svg { width: clamp(30px, 7vw, 40px); height: auto; display: block; }
 .classroom, .bookshelf, .stamp-tray, .passport-cover { flex: none; }
 @media (max-width: 480px) { .pp-latin { display: none; } }

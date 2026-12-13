@@ -12,6 +12,14 @@ import { useMastery, recordOf, statesOf, newLessonGate, GATE_MESSAGE, clock } fr
 import { LEVEL_NAMES, examUnlocked } from '../school/mastery';
 import { BOOK_ID, GRADE, LESSONS, PATH, TITLE } from '../school/curriculum/g2-math';
 import { AR } from '../explainer/core';
+import '../styles/g2-logic.css';
+
+/** the lock on a stage that cannot be opened yet (drawn, never an emoji) */
+const Lock = () => (
+  <span className="cb-lock" aria-hidden>
+    <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" /></svg>
+  </span>
+);
 
 export function CBook() {
   const p = useProfile();
@@ -23,6 +31,8 @@ export function CBook() {
   const rec = recordOf(p.id);
   const states = statesOf(rec, BOOK_ID, LESSONS);
   const explained = !!prog['شرح1']?.done;
+  // explainer 2 opens with the second trip: once every lesson of trip 1 is finished
+  const trip1Done = LESSONS.every((l, li) => l.trip !== 1 || states[li].level > 0);
   const say = (s: string) => { setNote(s); Sfx.play('soft-pop'); window.setTimeout(() => setNote(n => (n === s ? null : n)), 3200); };
 
   // an exam opens when its trip is finished and the waiting days have passed (the daily review «مراجعة اليوم» is not built
@@ -46,7 +56,10 @@ export function CBook() {
       if (!dev && e.today) { say('نعيد الامتحان غدًا.'); return; }
       Sfx.play('tap'); useApp.getState().openSchool(BOOK_ID, s.id, 'clesson'); return;
     }
-    if (s.kind === 'explain') { Sfx.play('tap'); useApp.getState().openSchool(BOOK_ID, s.id, 'cexplain'); return; }
+    if (s.kind === 'explain') {
+      if (s.id === 'شرح2' && !trip1Done && !dev) { say('نكمل دروس الرحلة الأولى أولًا.'); return; }
+      Sfx.play('tap'); useApp.getState().openSchool(BOOK_ID, s.id, 'cexplain'); return;
+    }
     const li = LESSONS.findIndex(l => l.id === s.lesson), state = states[li];
     if (state.level > 0) { Sfx.play('tap'); useApp.getState().openSchool(BOOK_ID, s.id, 'clesson'); return; }  // a repeat
     if (!s.built) { say('هذا الدرس قريب!'); return; }
@@ -63,7 +76,8 @@ export function CBook() {
         <button className="back-btn cx-back" aria-label="رجوع" onClick={() => back('school')}>
           <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
         </button>
-        <h1 className="cx-title">{TITLE} · الصف الثاني</h1>
+        {/* no «·» between the words: in Arabic digits text it looked like the zero «٠» */}
+        <h1 className="cx-title">{TITLE} للصف الثاني</h1>
       </header>
       {note && <motion.p className="cb-note" role="status" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{note}</motion.p>}
       <main className="cb-path">
@@ -74,11 +88,15 @@ export function CBook() {
         {PATH.map((s, i) => {
           if (s.kind === 'exam') {
             const e = examState(s.trip ?? 1);
+            // locked until the trip is finished and the waiting days have passed (a sitting today is not a lock: it reopens tomorrow)
+            const locked = !dev && s.built && (!e.tripDone || !e.open);
             return (
-              <button key={s.id} className={'cb-stage exam' + (e.best != null ? ' done' : e.tripDone && s.built ? ' next' : '') + (s.built ? '' : ' soon')} onClick={() => open(i)}>
+              <button key={s.id} className={'cb-stage exam' + (e.best != null ? ' done' : e.open && s.built ? ' next' : '') + (s.built ? '' : ' soon') + (locked ? ' locked' : '')}
+                aria-label={locked ? `${s.name}، مقفول` : undefined} onClick={() => open(i)}>
                 <span className="cb-num" aria-hidden>★</span>
                 <span className="cb-name">{s.name}</span>
                 {e.best != null && <span className="cb-level l2">{AR(Math.round(e.best * 100))}٪</span>}
+                {locked && <Lock />}
               </button>
             );
           }
@@ -86,15 +104,18 @@ export function CBook() {
           const state = li >= 0 ? states[li] : null;
           // explainer 2 is next once the first trip is done (it comes before lesson 12, which does not wait for it)
           const done = s.kind === 'explain' ? !!prog[s.id]?.done : !!state && state.level > 0;
-          const next = !done && (s.kind === 'explain' ? (s.id === 'شرح1' || states.slice(0, 11).every(x => x.level > 0)) : li === 0 ? explained : (states[li - 1]?.level ?? 0) > 0);
-          const cls = 'cb-stage' + (done ? ' done' : next && s.built ? ' next' : '') + (s.built ? '' : ' soon') + (s.kind === 'explain' ? ' explain' : '');
+          const next = !done && (s.kind === 'explain' ? (s.id === 'شرح1' || trip1Done) : li === 0 ? explained : (states[li - 1]?.level ?? 0) > 0);
+          // a stage that cannot be opened yet: dimmed, with a lock, and read as «مقفول» (the tap still says why)
+          const locked = !dev && s.built && !done && !next;
+          const cls = 'cb-stage' + (done ? ' done' : next && s.built ? ' next' : '') + (s.built ? '' : ' soon') + (s.kind === 'explain' ? ' explain' : '') + (locked ? ' locked' : '');
           return (
-            <button key={s.id} className={cls} onClick={() => open(i)}>
+            <button key={s.id} className={cls} aria-label={locked ? `${s.name}، مقفول` : undefined} onClick={() => open(i)}>
               <span className="cb-num" aria-hidden>{s.kind === 'explain' ? '▶' : AR(li + 1)}</span>
               <span className="cb-name">{s.name}</span>
               {state && state.level > 0 && <span className={'cb-level l' + state.level}>{LEVEL_NAMES[state.level]}</span>}
               {state?.review && <span className="cb-review">راجعني</span>}
               {s.kind === 'explain' && done && <span className="cb-level l1">{g('{شاهدتَه|شاهدتِه}', p.gender)}</span>}
+              {locked && <Lock />}
             </button>
           );
         })}

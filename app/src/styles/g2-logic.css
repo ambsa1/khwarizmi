@@ -1,0 +1,26 @@
+/* Grade 2 maths: styles that belong to the lesson/exam/book logic (CBook, GLesson, CLesson, GExam).
+   Kept apart from curriculum.css; selectors carry the screen class so they win without !important.
+   Text >= 18px everywhere (child-facing). */
+
+/* ---------------------------------------------------------------- book path: a stage that cannot be opened yet */
+.cb-screen .cb-path .cb-stage.locked {
+  background: #F4ECDD; border-color: #E2D5BF; border-style: dashed; box-shadow: none; color: #8C7B66;
+}
+.cb-screen .cb-path .cb-stage.locked .cb-num { background: #E9DDC8; color: #9A8A76; }
+.cb-screen .cb-path .cb-stage.locked .cb-name { color: #8C7B66; }
+.cb-screen .cb-path .cb-stage.locked.explain .cb-num { background: #E9DDC8; color: #9A8A76; }
+.cb-screen .cb-lock {
+  width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: #EADFCB; margin-inline-start: auto;
+}
+.cb-screen .cb-lock svg { width: 20px; height: 20px; fill: #8C7B66; stroke: #8C7B66; stroke-width: 2.2; stroke-linecap: round; }
+.cb-screen .cb-lock svg path { fill: none; }
+
+/* ---------------------------------------------------------------- exam: the question number as a small label */
+.ge-screen .cl-panel .ge-qchip {
+  align-self: center; margin: 0; padding: 4px 16px; border-radius: 999px;
+  background: #FFF6E2; border: 1px solid #EBCB8B; color: #8A5A08;
+  font-family: Alexandria, Cairo, system-ui, sans-serif; font-size: 18px; font-weight: 700; line-height: 1.5; white-space: nowrap;
+}
+/* «٦ من ١١», «٨ من ١١»: a count in words, a little smaller than a lone big number so it stays on one line */
+.ge-screen .cl-done .cl-done-mark.ge-count { font-size: clamp(56px, 16vw, 88px); white-space: nowrap; }

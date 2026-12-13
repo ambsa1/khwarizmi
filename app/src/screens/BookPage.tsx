@@ -27,7 +27,7 @@ function kindLine(s: Stage, num: (n: number) => string) {
   if (s.type === 'lesson') return `الدرس ${num(s.n!)}`;
   if (s.type === 'explain') return 'شرح مسموع';
   if (s.type === 'exam') return 'امتحان';
-  return 'برونزي · فضي · ذهبي';
+  return 'برونزي، فضي، ذهبي';
 }
 
 function StageCard({ s, status, fresh, onOpen }: { s: Stage; status: StageStatus; fresh: boolean; onOpen: () => void }) {
@@ -120,7 +120,7 @@ export function BookPage() {
       </div>
       <div className="book-goal">
         <img src={artUrl('art/school/icon-title.svg')} alt="" draggable={false} />
-        <span><b>لقب {book.title}</b><small>برونزي · فضي · ذهبي</small></span>
+        <span><b>لقب {book.title}</b><small>برونزي، فضي، ذهبي</small></span>
       </div>
     </header>
   );

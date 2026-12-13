@@ -1,9 +1,18 @@
 /* Global theme (loaded last, applies to every screen in guest and family mode and in all six worlds):
    warm sand gradient, frosted-glass surfaces, one radius scale, Cairo for the interface. */
+/* ONE shape for every digit in the app: 'Khw Digits' is Baloo Bhaijaan 2 (the bundled variable file, weights 400-800)
+   restricted to the digits, so a number looks the same on the lists (Cairo), in the lessons (Alexandria) and on the
+   cards. Chosen after rendering the bundled candidates side by side (Cairo, Alexandria, Rubik, Noto Naskh, Lalezar,
+   Baloo): Baloo has the textbook digit shapes (٢ with its tooth, never a mirror of ٦ as in Cairo/Alexandria/Rubik), a
+   solid ١ and an unmistakable ٧/٨, and a real weight range, so no faked bold. Letters fall through to the next family. */
+@font-face { font-family: 'Khw Digits'; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url('../fonts/baloo-arabic.woff2') format('woff2');
+  unicode-range: U+0660-066C, U+06F0-06F9; }
 :root {
-  --f-ui: 'Cairo', system-ui, 'Segoe UI', Tahoma, sans-serif;
-  --f-display: 'Cairo', system-ui, sans-serif;
-  --f-read-ar: 'Noto Naskh Arabic', 'Cairo', serif;
+  --f-digits: 'Khw Digits';
+  --f-ui: 'Khw Digits', 'Cairo', system-ui, 'Segoe UI', Tahoma, sans-serif;
+  --f-display: 'Khw Digits', 'Cairo', system-ui, sans-serif;
+  --f-read-ar: 'Khw Digits', 'Noto Naskh Arabic', 'Cairo', serif;
   --f-read-en: 'Andika', 'Cairo', sans-serif;
   --g-sand: linear-gradient(180deg, #FBF3E4 0%, #EAD5B7 100%);
   --glass-bg: rgba(255, 255, 255, .72);
@@ -194,8 +203,17 @@ input[type=range].vol { width: 100%; accent-color: var(--c-gold); height: 36px; 
 .guest-name .code { min-height: 56px; border-radius: var(--r-btn); border: 1px solid rgba(107, 90, 72, .25); padding: 0 16px; font-size: 20px; background: rgba(255, 255, 255, .9); }
 .guest-progress { margin: 0; padding-inline-start: 22px; display: grid; gap: 4px; font-size: 18px; }
 
-/* a 3D area the device could not draw: a calm empty panel (the screen around it keeps working) */
+/* a 3D area the device could not draw: a calm panel (the screen around it keeps working) */
 .stage-fallback { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 45%, rgba(255, 236, 190, .7), transparent), var(--g-sand); }
+/* Siraj's places (who's playing, new player, the teacher in the school): a warm light stands where he stands, so the
+   frame is never blank while the 3D view starts (shaders take a moment on a weak phone); if the device cannot draw 3D
+   at all, his lantern stands in the light instead of an empty box */
+.entry-siraj, .guest-siraj, .teacher { background: radial-gradient(closest-side at 50% 58%, rgba(255, 233, 168, .55), rgba(255, 233, 168, 0)); }
+.guest-siraj { position: relative; }
+.entry-siraj .stage-fallback, .guest-siraj .stage-fallback, .teacher .stage-fallback {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.5' cy='.45' r='.55'%3E%3Cstop offset='0' stop-color='%23FFF6C8'/%3E%3Cstop offset='.55' stop-color='%23F7E27A'/%3E%3Cstop offset='1' stop-color='%23E9B949'/%3E%3C/radialGradient%3E%3CradialGradient id='h' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-color='%23FFE9A8' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%23FFE9A8' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='60' cy='86' r='58' fill='url(%23h)'/%3E%3Ccircle cx='60' cy='14' r='7' fill='none' stroke='%23B8732E' stroke-width='4'/%3E%3Cpath d='M60 21v8' stroke='%23B8732E' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M38 46 52 29h16l14 17z' fill='%23C9843A' stroke='%238E5523' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M40 49h40' stroke='%23B8732E' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='60' cy='85' r='33' fill='url(%23g)' stroke='%23E2C266' stroke-width='2'/%3E%3Ccircle cx='60' cy='85' r='19' fill='%23FFF8D6' opacity='.7'/%3E%3Crect x='34' y='118' width='52' height='12' rx='6' fill='%23C9843A' stroke='%238E5523' stroke-width='2.5'/%3E%3Cpath d='M30 136h60' stroke='%238E5523' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center 55% / auto 72% no-repeat; }
+/* the map: without 3D the world cards below are the map, so the frame shows the page itself, not an empty box */
+.map .stage-fallback { background: none; }
 
 /* desktop (>= 768px): every centred column and modal gets a real desktop width; the page scrolls normally */
 @media (min-width: 768px) {

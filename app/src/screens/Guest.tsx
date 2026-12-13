@@ -13,11 +13,10 @@ import { useApp } from '../state/store';
 import { artUrl, GuestAvatar, picturesFor } from '../ui/GuestAvatars';
 import { IconBack } from '../ui/Icons';
 import { back as navBack } from '../ui/nav';
-import { Bubble, Embroidery, say, useGuard } from '../ui/kit';
+import { Bubble, Embroidery, GRADE_WORDS, say, useGuard } from '../ui/kit';
 import { SirajLive } from './Entry';
 
 type Step = 'gender' | 'grade' | 'avatar';
-const GRADE_WORDS = ['الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس'];
 
 /** toy blocks: kindergarten at a glance */
 function IconBlocks({ size = 64 }: { size?: number }) {
@@ -111,7 +110,7 @@ export function Guest() {
     <div className={'screen sand guest step-' + step}>
       <header className="guest-top">
         <button className="icon-btn back-btn" aria-label="رجوع" onClick={guard(back)}><IconBack /></button>
-        <div className="dots" aria-label={`الخطوة ${stepIndex + 1} من ٣`}>{[0, 1, 2].map(i => <i key={i} className={i <= stepIndex ? 'on' : ''} />)}</div>
+        <div className="dots" aria-label={`الخطوة ${num(stepIndex + 1)} من ${num(3)}`}>{[0, 1, 2].map(i => <i key={i} className={i <= stepIndex ? 'on' : ''} />)}</div>
         <span style={{ width: 56 }} />
       </header>
       <div className="guest-siraj"><SirajLive action={step === 'avatar' ? 'cheer' : 'think'} /></div>

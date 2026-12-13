@@ -6,6 +6,8 @@
 //   seal        book -> the seal test (done? passed? when?)
 //   titles      book -> the highest title ever reached (never taken back)
 //   override    parents raised the daily lesson cap for one local day (dayNo), or null
+//   resume      book -> lesson -> the stage (0-4) a lesson in progress reached, so leaving mid-lesson does not lose it
+//               (optional: records written before 2026-12-13 have none; cleared when the lesson is finished)
 // Levels are NOT stored: they are computed from this log every time with lessonState / bookStates.
 // Pure functions only (no storage, no clock), so the whole life of a lesson can be replayed in tests.
 import type { Attempt, Ctx, Title } from './mastery';
@@ -22,6 +24,7 @@ export type MasteryRecord = {
   titles: Record<string, Title>;
   override: number | null;
   updated: number;
+  resume?: Record<string, Record<string, number>>;
 };
 export const blankRecord = (id: string): MasteryRecord =>
   ({ schema: MASTERY_SCHEMA, id, attempts: [], completed: {}, exams: [], reviewDone: {}, seal: {}, titles: {}, override: null, updated: 0 });
@@ -57,6 +60,20 @@ export const sealSat = (r: MasteryRecord, book: string, passed: boolean, ts: num
   ({ ...r, seal: { ...r.seal, [book]: { done: true, passed: passed || !!r.seal[book]?.passed, ts } }, updated: ts });
 export const titled = (r: MasteryRecord, book: string, t: Title, keep: (a: Title, b: Title) => Title): MasteryRecord =>
   ({ ...r, titles: { ...r.titles, [book]: keep(r.titles[book] ?? 'none', t) } });
+
+/** The stage a lesson in progress reached (null clears it). Not an answer: the log of attempts is not touched. */
+export const resumeAt = (r: MasteryRecord, book: string, lesson: string, stage: number | null): MasteryRecord => {
+  const cur = r.resume?.[book]?.[lesson];
+  if ((stage == null && cur == null) || stage === cur) return r;
+  const ls = { ...(r.resume?.[book] ?? {}) };
+  if (stage == null) delete ls[lesson]; else ls[lesson] = stage;
+  return { ...r, resume: { ...(r.resume ?? {}), [book]: ls } };
+};
+/** Where a lesson in progress continues: a stage 0..max, or 0 when nothing (or something unreadable) was saved. */
+export const resumeStage = (r: MasteryRecord, book: string, lesson: string, max: number): number => {
+  const v = r.resume?.[book]?.[lesson];
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? Math.min(v, max) : 0;
+};
 
 /** Lessons of this book finished on the local day `day` (dayNo), across all books for the daily cap. */
 export const completedOn = (r: MasteryRecord, day: number, dayOf: (ts: number) => number) =>

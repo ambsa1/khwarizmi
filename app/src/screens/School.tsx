@@ -7,7 +7,7 @@ import { useNum } from '../lib/num';
 import { useProfile } from '../state/store';
 import { Stage } from '../three/Stage';
 import { Siraj } from '../three/Siraj';
-import { Bubble, TabBar, say } from '../ui/kit';
+import { Bubble, TabBar, gradeName, say } from '../ui/kit';
 import { TopBar } from '../ui/TopBar';
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
@@ -29,7 +29,6 @@ const COVER: Record<string, { c: string; glyph: React.ReactNode }> = {
   resources: { c: '#A87508', glyph: I('M16 28V10M16 10c-4-2-6-6-4-8 3 0 5 3 4 8zM16 16c-4-1-7-4-6-7 3 0 6 3 6 7zM16 16c4-1 7-4 6-7-3 0-6 3-6 7zM16 22c-4-1-7-4-6-7 3 0 6 3 6 7zM16 22c4-1 7-4 6-7-3 0-6 3-6 7z') },
   clothes: { c: '#6E5A9A', glyph: I('M11 4 4 9l3 5 3-2v16h12V12l3 2 3-5-7-5c-1 2-3 3-5 3s-4-1-5-3z') },
 };
-const GRADE_WORD = ['الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس'];
 
 function Aim() {
   const cam = useThree(s => s.camera);
@@ -46,7 +45,7 @@ export function School() {
   const grade = p.grade ?? (p.kind === 'family' ? Math.min(6, Math.max(1, p.age - 6)) : 1);
   const books = ((BOOKS as Record<string, Book[]>)[String(grade)] ?? []);
   const kg = p.grade == null && p.kind === 'guest';
-  const title = kg ? 'كتب الصف الأول (لما تدخل المدرسة)' : `كتب الصف ${GRADE_WORD[grade - 1]}`;
+  const title = kg ? 'كتب الصف الأول (لما تدخل المدرسة)' : `كتب ${gradeName(grade)}`;
   return (
     <div className="screen sand has-rail school">
       <div className="main col grow scroll school-main">

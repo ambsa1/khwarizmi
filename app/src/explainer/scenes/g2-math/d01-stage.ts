@@ -4,7 +4,7 @@
 // Book-wide fixed colours of the place-value counter (2-الدروس-التفاعلية.md: «العدّاد بتلاتة أعمدة بألوان ثابتة»):
 //   آحاد orange · عشرات teal · مئات purple (from د02). The sack and the dates are the concrete world (neutral browns).
 // The stage is declarative like the explainers: render(t) draws everything from the model and the times things happened.
-import { AR, E, P, cl, lerp, type Api, type Scene, type Win } from '../../core';
+import { AR, E, P, cl, lerp, setNum, type Api, type Scene, type Win } from '../../core';
 
 export const COL = {
   wall: '#F3E6D0', shelf: '#B07A45', shelfDark: '#8A5A2E', sack: '#D8B57E', sackEdge: '#A9834B', sackShade: '#C49E66',
@@ -82,7 +82,7 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
         const dot = el('circle', { cx: 0, cy: 0, r: DOT_R, fill: COL.ten }, g); return { g, img, dot }; }));
       const label1 = el('g', {}, a.hero);
       el('rect', { x: -44, y: -28, width: 88, height: 56, rx: 18, fill: COL.white, stroke: COL.ten, 'stroke-width': 4 }, label1);
-      ann(txt(AR(10), 0, 2, 36, COL.tenText, label1));
+      setNum(ann(txt('', 0, 2, 36, COL.tenText, label1)), 10);
 
       // ---- the tens/ones board
       const board = el('g', {}, a.hero);
@@ -152,10 +152,10 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
       const lineG = el('g', {}, a.hero);
       el('line', { x1: 80, y1: 330, x2: 920, y2: 330, stroke: COL.ink, 'stroke-width': 6, 'stroke-linecap': 'round' }, lineG);
       const LX = (n: number) => 120 + (n - 15) * 152;
-      for (let n = 15; n <= 20; n++) { el('line', { x1: LX(n), y1: 305, x2: LX(n), y2: 355, stroke: COL.ink, 'stroke-width': 5 }, lineG); ann(txt(AR(n), LX(n), 410, 54, COL.ink, lineG)); }
+      for (let n = 15; n <= 20; n++) { el('line', { x1: LX(n), y1: 305, x2: LX(n), y2: 355, stroke: COL.ink, 'stroke-width': 5 }, lineG); setNum(ann(txt('', LX(n), 410, 54, COL.ink, lineG)), n); }
       const mark17 = el('circle', { cx: LX(17), cy: 330, r: 20, fill: COL.one }, lineG);
       const hop = el('path', { d: `M${LX(17)} 300 Q${(LX(17) + LX(18)) / 2} 200 ${LX(18)} 300`, fill: 'none', stroke: COL.ten, 'stroke-width': 7, 'stroke-linecap': 'round' }, lineG);
-      const hopLbl = ann(txt(`+${AR(1)}`, (LX(17) + LX(18)) / 2, 212, 36, COL.tenText, lineG));
+      const hopLbl = ann(txt('', (LX(17) + LX(18)) / 2, 212, 36, COL.tenText, lineG)); setNum(hopLbl, `+${AR(1)}`);
       const mark18 = el('circle', { cx: LX(18), cy: 330, r: 20, fill: COL.ten }, lineG);
       // tens-ones figure: three columns and seven single dates
       const toG = el('g', {}, a.hero);
@@ -173,7 +173,7 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
         el('rect', { x: x - 66, y: y + 34, width: 132, height: 82, rx: 22, fill: COL.white, stroke: COL.ten, 'stroke-width': 5 }, g);
         const t = ann(txt('', x, y + 77, 60, COL.tenText, g)); return { g, t }; });
       const seqArrow = el('path', { d: 'M340 175 Q260 95 180 175', fill: 'none', stroke: COL.ten, 'stroke-width': 7, 'stroke-linecap': 'round' }, seqG);
-      const seqLbl = ann(txt(`+${AR(10)}`, 260, 100, 48, COL.tenText, seqG));
+      const seqLbl = ann(txt('', 260, 100, 48, COL.tenText, seqG)); setNum(seqLbl, `+${AR(10)}`);
 
       // ---- symbol strip
       const card = el('rect', { x: -460, y: -88, width: 920, height: 176, rx: 44, fill: COL.white, stroke: '#E4D3B6', 'stroke-width': 3 }, a.sym);
@@ -217,14 +217,14 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
             g.setAttribute('transform', `translate(${x} ${y}) scale(${sc * (m.selected === i ? 1.08 : 1)})`);
           });
           const nT = m.items.filter(x => x.place === 'tens').length, nO = m.items.filter(x => x.place === 'ones').length;
-          zTens.digit.textContent = nT ? AR(nT) : ''; zOnes.digit.textContent = nO ? AR(nO) : '';
+          setNum(zTens.digit, nT ? AR(nT) : ''); setNum(zOnes.digit, nO ? AR(nO) : '');
         }
         // shelf
         op(shelfG, md === 'shelf' ? fade : 0);
         slots.forEach((s, i) => {
           const v = m.shelf[i];
           op(s.fill, v == null ? 0 : P(t, m.shelfAt[i], 0.3));
-          if (v != null) { s.num.textContent = AR(v); tr(s.fill, s.p.x * (1 - popS(P(t, m.shelfAt[i], 0.35))), s.p.y * (1 - popS(P(t, m.shelfAt[i], 0.35))), popS(P(t, m.shelfAt[i], 0.35))); }
+          if (v != null) { setNum(s.num, v); tr(s.fill, s.p.x * (1 - popS(P(t, m.shelfAt[i], 0.35))), s.p.y * (1 - popS(P(t, m.shelfAt[i], 0.35))), popS(P(t, m.shelfAt[i], 0.35))); }
           set(s.box, { stroke: i === m.nextSlot ? COL.ten : COL.sackEdge, 'stroke-width': i === m.nextSlot ? 7 : 4 });
         });
         // number line (after 17)
@@ -242,12 +242,12 @@ export function createD01Stage(onSack: (i: number) => void, onBoard: (done: bool
         // tens sequence
         op(seqG, md === 'tens-seq' ? fade : 0);
         seq.forEach((s, j) => { op(s.g, P(t, m.modeAt + j * 0.1, 0.3));
-          s.t.textContent = j === m.seq.answer && !isNaN(m.solvedAt) ? m.seq.text : m.seq.labels[j]; });
+          setNum(s.t, j === m.seq.answer && !isNaN(m.solvedAt) ? m.seq.text : m.seq.labels[j]); });
         const sk = isNaN(m.hintAt) || !m.seq.arrow ? 0 : P(t, m.hintAt + 0.2, 0.5, 'ios');
         a.draw(seqArrow, sk); op(seqArrow, sk > 0 ? 1 : 0); op(seqLbl, sk > 0.9 ? 1 : 0);
         // symbol strip
         const sy = m.sym; op(card, sy ? P(t, sy.at - 0.1, 0.2) : 0);   // no empty card
-        if (sy) { symT.textContent = sy.text; set(symT, { fill: sy.color }); const k = P(t, sy.at, 0.28); op(symT, k); symT.setAttribute('transform', `translate(0 ${(1 - k) * 12})`); }
+        if (sy) { setNum(symT, sy.text); set(symT, { fill: sy.color }); const k = P(t, sy.at, 0.28); op(symT, k); symT.setAttribute('transform', `translate(0 ${(1 - k) * 12})`); }
         else op(symT, 0);
         void cl;
       };

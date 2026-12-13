@@ -39,7 +39,11 @@ const abacusTaps = (from: [number, number, number], rod: 'h' | 't' | 'o', times:
   for (let i = 0; i < times; i++) {
     out.push({ fig: { k: 'abacus', beads: [...b] as [number, number, number], tap: [rod] } });
     const idx = { h: 0, t: 1, o: 2 }[rod]; b = [...b] as [number, number, number]; b[idx]++;
-    if (carry && b[2] === 10) { out.push({ fig: { k: 'abacus', beads: [...b] as [number, number, number] }, auto: 900 }); b = [b[0], b[1] + 1, 0]; }
+  }
+  // د05: the ones reach 13; the ten ones are circled, then fly to the tens rod as one bead and 3 stay
+  if (carry && b[2] >= 10) {
+    out.push({ fig: { k: 'abacus', beads: [...b] as [number, number, number], bundle: true }, auto: 1800 });
+    return [...out, { fig: { k: 'abacus', beads: [b[0], b[1] + 1, b[2] - 10], fly: 'carry' } }];
   }
   out.push({ fig: { k: 'abacus', beads: b } });
   return out;
@@ -52,9 +56,9 @@ const columnDemo = (a: number, b: number, op: '+' | '−'): Frame[] => {
     { fig: { k: 'column', a, b, op, shown: len, carry: op === '+', borrow: op === '−' } },
   ];
 };
-const line = (animal: 'rabbit' | 'frog' | 'kangaroo', step: number, hops: number, max: number): Frame[] => [
+const line = (animal: 'rabbit' | 'frog' | 'kangaroo', step: number, hops: number, max: number, label?: string): Frame[] => [
   ...Array.from({ length: hops }, (_, d) => ({ fig: { k: 'line', animal, step, hops, done: d, max, tap: true } as Fig })),
-  { fig: { k: 'line', animal, step, hops, done: hops, max } },
+  { fig: { k: 'line', animal, step, hops, done: hops, max, label } },
 ];
 /** the frames run on: the last frame of a step becomes a pause before the next step */
 const then = (a: Frame[], ms = 1400): Frame[] => [...a.slice(0, -1), { ...a[a.length - 1], auto: ms }];
@@ -74,9 +78,9 @@ const flip = (n: number, row: number): Frame[] => {
 const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 /** touching the cards one after another: each lights, numbered */
-const walk = (items: string[]): Frame[] => [
+const walk = (items: string[], label?: string): Frame[] => [
   ...items.map((_, i) => ({ fig: { k: 'strip', items, lit: Array.from({ length: i }, (_, j) => j), tap: i, num: true } as Fig })),
-  { fig: { k: 'strip', items, lit: items.map((_, i) => i), num: true } },
+  { fig: { k: 'strip', items, lit: items.map((_, i) => i), num: true, label } },
 ];
 /** the named item of a question lit on its strip («بعد الخميس» -> الخميس) */
 const stripFor = (items: string[], q: string): Fig => { const i = items.findIndex(x => q.includes(x)); return { k: 'strip', items, focus: i >= 0 ? i : undefined }; };
@@ -90,7 +94,9 @@ const one = (k: Shape): Fig => ({ k: 'shapes', items: [k] });
 export const DESIGN: Record<string, Design> = {
   'د02': {
     noun: /^(مئات|رزم)/,
-    label: 'مخزن الكتب', mark: AR(1000), praise: PRAISE.count,
+    ask: q => { const n = /ثلاثمئة/.test(q) ? 3 : '٠١٢٣٤٥٦٧٨٩'.indexOf(q.match(/في ([١-٩])٠٠/)?.[1] ?? '-');
+      return n > 0 ? { k: 'groups', img: 'ream', n, per: 100, on: [], totals: false } : null; },
+    label: 'رزم الورق', mark: AR(1000), praise: PRAISE.count,
     scene: { k: 'groups', img: 'ream', n: 10, per: 100, on: [], totals: false },
     disc: [
       { k: 'count', img: 'ream', n: 9, per: 100 },
@@ -130,7 +136,7 @@ export const DESIGN: Record<string, Design> = {
         cards: [{ text: '٧٥٢', right: true }, { text: '٥٧٢' }, { text: '٢٥٧' }], then: { k: 'seq', items: ['٧', '٥', '٢'], blank: -1 } }],
   },
   'د05': {
-    label: 'حساب الدكّان', mark: '٧٣', praise: PRAISE.calc,
+    label: 'عدّاد الخرز', mark: '٧٣', praise: PRAISE.calc,
     scene: { k: 'abacus', beads: [0, 0, 13], number: false },
     disc: [
       { k: 'taps', frames: abacusTaps([0, 0, 7], 'o', 6, true) },
@@ -139,16 +145,17 @@ export const DESIGN: Record<string, Design> = {
     tryParts: [{ k: 'column', a: 148, b: 172, op: '+' }],
   },
   'د06': {
-    label: 'الباقي في الدكّان', mark: '١٨', praise: PRAISE.calc,
+    label: 'عدّاد الخرز', mark: '١٨', praise: PRAISE.calc,
     scene: { k: 'abacus', beads: [0, 3, 5] },
     disc: [
-      { k: 'taps', frames: [{ fig: { k: 'abacus', beads: [0, 3, 5], tap: ['t'] } }, { fig: { k: 'abacus', beads: [0, 2, 15] } }] },
+      { k: 'taps', frames: [{ fig: { k: 'abacus', beads: [0, 3, 5], tap: ['t'] } }, { fig: { k: 'abacus', beads: [0, 2, 15], fly: 'borrow' } }] },
       { k: 'taps', frames: columnDemo(35, 17, '−') },
     ],
     tryParts: [{ k: 'column', a: 865, b: 517, op: '−' }],
   },
   'د07': {
     noun: /^(أشجار|شجرتان)/,
+    ask: q => (/رمز/.test(q) ? { k: 'array', rows: 3, cols: 4 } : null),
     label: 'الجنينة', mark: '×', praise: PRAISE.times,
     scene: { k: 'groups', img: 'tree', n: 3, per: 4, on: [], inner: 'oranges', totals: false },
     disc: [
@@ -164,11 +171,11 @@ export const DESIGN: Record<string, Design> = {
   },
   'د08': {
     noun: /^أزواج/,
-    label: 'دكّان الأحذية والأقلام', mark: '×٢', praise: PRAISE.table,
+    label: 'رفّ الأحذية وعلب الأقلام', mark: '×٢', praise: PRAISE.table,
     scene: { k: 'groups', img: 'shoes', n: 7, per: 2, on: [], totals: false, cols: 4 },
     disc: [
-      { k: 'count', img: 'shoes', n: 10, per: 2, cols: 5 },
-      { k: 'count', img: 'box', n: 10, per: 10, inner: 'pencils', cols: 5 },
+      { k: 'count', img: 'shoes', n: 7, per: 2, cols: 4 },
+      { k: 'count', img: 'box', n: 6, per: 10, inner: 'pencils', cols: 3 },
     ],
     tryParts: [
       { k: 'choose', fig: { k: 'array', rows: 4, cols: 2, label: '٤ × ٢' }, q: '٤ × ٢ =', cards: [{ text: '٨', right: true }, { text: '٦' }, { text: '١٠' }],
@@ -179,20 +186,20 @@ export const DESIGN: Record<string, Design> = {
   },
   'د09': {
     noun: /^علب/,
-    label: 'مصنع الألعاب', mark: '×٣', praise: PRAISE.table,
+    label: 'علب الكرات', mark: '×٣', praise: PRAISE.table,
     scene: { k: 'groups', img: 'box', n: 5, per: 3, on: [], inner: 'balls', totals: false },
     disc: [
-      { k: 'count', img: 'box', n: 10, per: 3, inner: 'balls', cols: 5, after: [{ fig: { k: 'board', max: 30, lit: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30] } }] },
-      { k: 'taps', frames: line('frog', 3, 3, 12) },
+      { k: 'count', img: 'box', n: 5, per: 3, inner: 'balls', after: [{ fig: { k: 'board', max: 30, lit: [3, 6, 9, 12, 15] } }] },
+      { k: 'taps', frames: line('frog', 3, 3, 12, '٣ × ٣ = ٩') },
     ],
     tryParts: [{ k: 'table', n: 3, blanks: [3, 5, 6, 8] }],
   },
   'د10': {
     noun: /^عربات/,
-    label: 'موقف العربات', mark: '×٤', praise: PRAISE.table,
+    label: 'العربات وعجلاتها', mark: '×٤', praise: PRAISE.table,
     scene: { k: 'groups', img: 'cart', n: 6, per: 4, on: [], totals: false, cols: 3 },
     disc: [
-      { k: 'count', img: 'cart', n: 10, per: 4, cols: 5 },
+      { k: 'count', img: 'cart', n: 6, per: 4, cols: 3 },
       { k: 'taps', frames: [
         { fig: { k: 'array', rows: 4, cols: 3, label: '٤ × ٣', second: { rows: 3, cols: 4, label: '٣ × ٤' }, tap: true } },
         { fig: { k: 'array', rows: 4, cols: 3, label: '٤ × ٣ = ١٢', second: { rows: 3, cols: 4, label: '٣ × ٤ = ١٢' } } }] },
@@ -201,26 +208,26 @@ export const DESIGN: Record<string, Design> = {
   },
   'د11': {
     noun: /^أياد/,
-    label: 'دكّان الحلوى', mark: '×٥', praise: PRAISE.table,
+    label: 'أيادٍ مرفوعة', mark: '×٥', praise: PRAISE.table,
     scene: { k: 'groups', img: 'hand', n: 4, per: 5, on: [], totals: false },
     disc: [
-      { k: 'count', img: 'hand', n: 10, per: 5, cols: 5 },
-      { k: 'taps', frames: line('kangaroo', 5, 4, 20) },
+      { k: 'count', img: 'hand', n: 4, per: 5 },
+      { k: 'taps', frames: line('kangaroo', 5, 4, 20, '٤ × ٥ = ٢٠') },
     ],
     tryParts: [{ k: 'table', n: 5, blanks: [2, 5, 6, 8] }],
   },
   'د12': {
-    label: 'المخبز', mark: '×٦', praise: PRAISE.table,
+    label: 'صواني الكعك', mark: '×٦', praise: PRAISE.table,
     scene: { k: 'groups', img: 'tray', n: 3, per: 6, on: [], inner: 'cookies', totals: false },
     disc: [
-      { k: 'count', img: 'tray', n: 10, per: 6, inner: 'cookies', cols: 5 },
-      { k: 'taps', frames: [...then(line('rabbit', 6, 3, 18)), ...line('frog', 3, 6, 18)] },
+      { k: 'count', img: 'tray', n: 3, per: 6, inner: 'cookies' },
+      { k: 'taps', frames: [...then(line('frog', 3, 6, 18, '٦ × ٣ = ١٨'), 1800), ...line('rabbit', 6, 3, 18, '٣ × ٦ = ١٨')] },
     ],
     tryParts: [{ k: 'table', n: 6, blanks: [3, 5, 7, 8] }],
   },
   'د13': {
-    label: 'مصروف الأسرة', mark: '×', praise: PRAISE.times,
-    scene: { k: 'array', rows: 4, cols: 5, img: 'coin' },
+    label: 'مصروف التلاميذ', mark: '×', praise: PRAISE.times,
+    scene: { k: 'tags', n: 4, per: '٥', holder: 'pupil', money: true, unit: 'جنيهات' },
     disc: [
       { k: 'taps', frames: [
         { fig: { k: 'grid', rows: 6, cols: 10, tap: [3, 4] } }, { fig: { k: 'grid', rows: 6, cols: 10, cells: [[3, 4]], tap: [5, 2] } },
@@ -262,8 +269,8 @@ export const DESIGN: Record<string, Design> = {
         cards: [{ text: '٣', right: true }, { text: '٦' }, { text: '١٢' }], then: { k: 'share', total: 9, groups: 3, moved: 9, mode: 'deal', item: 'apple', holder: 'plate', label: '٩ ÷ ٣ = ٣' } }],
   },
   'د16': {
-    label: 'المزرعة', mark: '÷', praise: PRAISE.div,
-    scene: { k: 'share', total: 54, groups: 6, moved: 0, mode: 'deal', item: 'palm' },
+    label: 'النخل والأحواض', mark: '÷', praise: PRAISE.div,
+    scene: { k: 'tags', n: 6, per: '؟', holder: 'basin', item: 'palm', total: '٥٤ نخلة' },
     disc: [{ k: 'taps', frames: flip(4, 4) }, { k: 'taps', frames: [...then(flip(5, 5)), ...flip(6, 5)] }],
     tryParts: [
       { k: 'taps', frames: shareTaps({ total: 60, groups: 6, mode: 'deal', item: 'coin', holder: 'box' }, 12) },
@@ -271,11 +278,11 @@ export const DESIGN: Record<string, Design> = {
         cards: [{ text: '١٠', right: true }, { text: '٦' }, { text: '٥٤' }], then: { k: 'share', total: 60, groups: 6, moved: 60, mode: 'deal', item: 'coin', holder: 'box', label: '٦٠ ÷ ٦ = ١٠' } }],
   },
   'د17': {
-    label: 'متجر الأقمشة', mark: 'متر', praise: PRAISE.measure,
+    label: 'قياس القماش', mark: 'متر', praise: PRAISE.measure,
     scene: { k: 'measure', units: 3, done: 0 },
     ask: q => /^المتر = □ ديسيمتر/.test(q) ? { k: 'split', whole: 'متر', part: 'ديسيمترات', n: 10, shown: false }
       : /^الديسيمتر = □ سنتيمتر/.test(q) ? { k: 'split', whole: 'ديسيمتر', part: 'سنتيمترات', n: 10, shown: false }
-      : /القماش/.test(q) ? { k: 'measure', units: 3, done: 0 } : null,
+      : /القماش|نقيس الطول/.test(q) ? { k: 'measure', units: 3, done: 0 } : { k: 'pic', img: 'ruler', n: 1 },
     disc: [
       { k: 'taps', frames: [0, 1, 2].map(d => ({ fig: { k: 'measure', units: 3, done: d, tap: true } as Fig })).concat([{ fig: { k: 'measure', units: 3, done: 3 } }]) },
       { k: 'taps', frames: [
@@ -291,9 +298,11 @@ export const DESIGN: Record<string, Design> = {
       { fig: { k: 'pic', img: 'pen', n: 1 }, want: 'سنتيمتر' }] }],
   },
   'د18': {
-    label: 'سوق الوزن', mark: 'جرام', praise: PRAISE.measure,
+    label: 'الميزان', mark: 'جرام', praise: PRAISE.measure,
     scene: { k: 'scale', obj: 'ring' },
-    ask: q => /اللحم/.test(q) ? { k: 'scale', obj: 'meat' } : /^الكيلوجرام = □/.test(q) ? { k: 'scale', pans: [null, '١ كيلوجرام'] } : null,
+    ask: q => /اللحم/.test(q) ? { k: 'scale', obj: 'meat' } : /^الكيلوجرام = □/.test(q) ? { k: 'scale', pans: [null, '١ كيلوجرام'] }
+      : /الصائغ|الذهب/.test(q) ? { k: 'scale', obj: 'ring' } : /الطن/.test(q) ? { k: 'scale', pans: [null, '١ طن'] }
+      : /كيلوجرام/.test(q) ? { k: 'scale', pans: [null, q.split(' = ')[0]] } : { k: 'scale', obj: 'ring' },
     disc: [
       { k: 'taps', frames: [{ fig: { k: 'scale', obj: 'ring', tap: true } }, { fig: { k: 'scale', obj: 'ring', on: true, reading: '٥ جرامات' } }] },
       { k: 'taps', frames: [
@@ -306,28 +315,28 @@ export const DESIGN: Record<string, Design> = {
       { fig: { k: 'eq', text: 'الطن' }, want: '١٠٠٠ كيلوجرام' }] }],
   },
   'د19': {
-    label: 'اليوم والأسبوع', mark: '٢٤', praise: PRAISE.time,
+    label: 'الساعة والأيام', mark: '٢٤', praise: PRAISE.time,
     scene: { k: 'clock', hours: 0 },
     ask: q => /ساعة/.test(q) ? { k: 'clock', hours: 0 } : /يوم|أيام|أسبوع/.test(q) ? stripFor(DAYS, q) : null,
     disc: [
       { k: 'taps', frames: [0, 6, 12, 18].map(h => ({ fig: { k: 'clock', hours: h, tap: true } as Fig })).concat([{ fig: { k: 'clock', hours: 24 } }]) },
-      { k: 'taps', frames: walk(DAYS) },
+      { k: 'taps', frames: walk(DAYS, '٧ أيام') },
     ],
     tryParts: [{ k: 'words', items: DAYS }],
   },
   'د20': {
-    label: 'التقويم', mark: '١٢', praise: PRAISE.time,
+    label: 'شهور السنة', mark: '١٢', praise: PRAISE.time,
     scene: { k: 'strip', items: MONTHS },
     ask: q => stripFor(MONTHS, q),
     disc: [
-      { k: 'taps', frames: walk(MONTHS) },
+      { k: 'taps', frames: walk(MONTHS, '١٢ شهرًا') },
       { k: 'taps', frames: [{ fig: { k: 'strip', items: MONTHS, tap: 2 } }, { fig: { k: 'strip', items: MONTHS, lit: [1, 2, 3], focus: 2 } }] },
     ],
     tryParts: [{ k: 'words', items: MONTHS }],
   },
   'د21': {
-    label: 'طريق الجدّة', mark: '◯', praise: PRAISE.shapes,
-    scene: { k: 'shapes', items: ['straight', 'wave'] },
+    label: 'طريقان إلى بيت الجدّة', mark: '◯', praise: PRAISE.shapes,
+    scene: { k: 'roads' },
     ask: q => /الكرة/.test(q) ? { k: 'pic', img: 'ball', n: 1 } : /المسطرة/.test(q) ? { k: 'pic', img: 'ruler', n: 1 } : /الدائرة/.test(q) ? one('circle') : null,
     disc: [
       { k: 'taps', frames: [
@@ -344,11 +353,11 @@ export const DESIGN: Record<string, Design> = {
         { fig: one('circle'), want: 'مغلق' }, { fig: one('arc'), want: 'مفتوح' }, { fig: one('blob'), want: 'مغلق' }, { fig: one('scurve'), want: 'مفتوح' }] }],
   },
   'د22': {
-    label: 'ورشة الأشكال', mark: '△', praise: PRAISE.shapes,
-    scene: { k: 'shapes', items: ['p3', 'p4', 'p5'] },
+    label: 'الأشكال وأضلاعها', mark: '△', praise: PRAISE.shapes,
+    scene: { k: 'poly', sides: 3, lit: 3 },
     ask: q => {
       const n = q.match(/([٣-٧]) أضلاع/); if (n) { const k = '٠١٢٣٤٥٦٧'.indexOf(n[1]); return { k: 'poly', sides: k, lit: k }; }
-      return /المستطيل/.test(q) ? one('rect') : /الخماسي/.test(q) ? { k: 'poly', sides: 5, lit: 0 } : /المثلّث/.test(q) ? { k: 'poly', sides: 3, lit: 0 } : null;
+      return /المستطيل/.test(q) ? one('rect') : /المربّع|المربع/.test(q) ? one('p4') : /السداسي/.test(q) ? { k: 'poly', sides: 6, lit: 0 } : /الخماسي/.test(q) ? { k: 'poly', sides: 5, lit: 0 } : /المثلّث/.test(q) ? { k: 'poly', sides: 3, lit: 0 } : null;
     },
     disc: [
       { k: 'taps', frames: [...then(sides(3, 'ثلاثي', true), 1600), ...sides(4, 'رباعي', true)] },

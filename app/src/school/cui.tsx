@@ -1,7 +1,9 @@
 // Small pieces of the curriculum lesson screens (sizes from the one type table in styles/curriculum.css):
 //   <Say>   a line of text with its «اسمع تاني» button (only when the line has a voice in the index)
 //   <Cards> answer cards: in grade 2 the first touch reads the card aloud and selects it; a second touch (or «تأكيد») answers
+// Numbers in both are made readable (a bigger zero, spaced digits) and the signs < > = are drawn, never text (digits.tsx).
 import { g } from './book';
+import { Num } from './digits';
 import { cardPic } from './gfig';
 import { Voice, hasVoice, useSpeaking } from './voice';
 
@@ -13,7 +15,7 @@ export function Say({ book, line, gender, kind = 'q' }: { book: string; line: Li
   const can = !!line.id && hasVoice(book, line.id);
   return (
     <div className={`say say-${kind}`}>
-      <p className="say-text">{g(line.text, gender)}</p>
+      <p className="say-text"><Num text={g(line.text, gender)} /></p>
       {can && (
         <button className={'listen' + (speaking === line.id ? ' on' : '')} aria-label={g('{اسمع|اسمعي} مرة أخرى', gender)}
           onClick={() => { void Voice.say(book, line.id!, gender); }}>
@@ -40,9 +42,16 @@ export function Cards({ book, cards, gender, selected, onSelect, onAnswer, numer
             onSelect(c.key);
             if (c.id) void Voice.say(book, c.id, gender);
           }}>
-          {cardPic(c.text) ? <>{cardPic(c.text)}<span className="sr-only">{c.text}</span></> : g(c.text, gender)}
+          {cardFace(c.text, gender)}
         </button>
       ))}
     </div>
   );
+}
+
+/** a card's face: a drawn sign (named for screen readers), a small picture, or the words with readable numbers */
+function cardFace(text: string, gender: 'm' | 'f') {
+  const pic = cardPic(text);
+  if (!pic) return <Num text={g(text, gender)} />;
+  return /^[<>=]$/.test(text.trim()) ? pic : <>{pic}<span className="sr-only">{text}</span></>;
 }

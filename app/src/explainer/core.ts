@@ -19,6 +19,31 @@ export type Ease = keyof typeof E;
 export const P = (t: number, a: number, d: number, e: Ease = 'oc') => E[e](cl((t - a) / d));
 /** Eastern Arabic digits, as in the child's book */
 export const AR = (n: number | string) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]).replace(/\./g, '٫');
+/** Writes child-facing text that holds numbers into an SVG <text> (review item 44). In the book font the zero is a small
+ *  dot and the one a plain stick, so «١٠٠٠» read as «ا•••»: every run of digits gets a little air between its digits and
+ *  each ٠ is drawn 1.4× bigger, set down onto the middle of the digits. Same measures as school/digits.tsx (svgDigits),
+ *  in em so they follow the 16px floor that `ann` applies to the text's font-size. Western digits become Eastern ones.
+ *  Cheap to call every frame: the text is rebuilt only when the string changes. */
+export function setNum(t: SVGTextElement, s: string | number) {
+  const v = typeof s === 'number' ? AR(s) : s.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
+  if (t.dataset.num === v) return;
+  t.dataset.num = v;
+  while (t.firstChild) t.removeChild(t.firstChild);
+  for (const part of v.split(/([٠-٩](?:[٠-٩٫]*[٠-٩])?)/)) {
+    if (!part) continue;
+    if (!/^[٠-٩]/.test(part)) { t.appendChild(document.createTextNode(part)); continue; }
+    const run = document.createElementNS(NS, 'tspan');
+    if (part.length > 1) run.setAttribute('letter-spacing', '0.07em');
+    for (const ch of part) {
+      if (ch !== '٠') { run.appendChild(document.createTextNode(ch)); continue; }
+      const z = document.createElementNS(NS, 'tspan');
+      // 1.4× the text size; set down 0.15 of the text size (= 0.107 of its own) onto the digits' middle
+      z.setAttribute('font-size', '140%'); z.setAttribute('alignment-baseline', 'alphabetic'); z.setAttribute('baseline-shift', '-0.107em');
+      z.textContent = ch; run.appendChild(z);
+    }
+    t.appendChild(run);
+  }
+}
 
 export type Win = { x: number; y: number; w: number; h: number };
 export type Api = {

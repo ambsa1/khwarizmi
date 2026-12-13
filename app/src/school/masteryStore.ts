@@ -23,6 +23,8 @@ type S = {
   load: () => Promise<void>;
   answer: (pid: string, o: { book: string; lesson: string; qid: string; correct: boolean; firstTry: boolean; ctx: Ctx }) => void;
   complete: (pid: string, book: string, lesson: string) => void;
+  /** the stage a lesson in progress reached (null when it is finished) */
+  resumeAt: (pid: string, book: string, lesson: string, stage: number | null) => void;
   reviewed: (pid: string, book: string) => void;
   examSat: (pid: string, s: Omit<R.ExamSitting, 'ts'>) => void;
   sealSat: (pid: string, book: string, passed: boolean) => void;
@@ -57,7 +59,9 @@ export const useMastery = create<S>()((set, get) => {
       set({ ready: true, records });
     })().catch(e => { loading = null; throw e; })),
     answer: (pid, o) => edit(pid, r => R.answer(r, { ...o, ts: clock.now() })),
-    complete: (pid, book, lesson) => edit(pid, r => R.complete(r, book, lesson, clock.now())),
+    complete: (pid, book, lesson) => edit(pid, r => R.resumeAt(R.complete(r, book, lesson, clock.now()), book, lesson, null)),
+    // only once the stored records are read: a place mark must never write a blank record over a child's log
+    resumeAt: (pid, book, lesson, stage) => { if (get().ready) edit(pid, r => R.resumeAt(r, book, lesson, stage)); },
     reviewed: (pid, book) => edit(pid, r => R.reviewed(r, book, clock.now())),
     examSat: (pid, s) => edit(pid, r => R.examSat(r, { ...s, ts: clock.now() })),
     sealSat: (pid, book, passed) => edit(pid, r => R.sealSat(r, book, passed, clock.now())),

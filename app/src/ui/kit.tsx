@@ -7,9 +7,14 @@ import { artUrl, GUEST_AVATARS, GuestAvatar } from './GuestAvatars';
 import { IconMap, IconPassport, IconPath, IconSchoolHouse } from './Icons';
 
 /** Masculine / feminine wording (Sudanese Arabic addresses boys and girls differently). */
-/** the player's school stage: "روضة" (kindergarten) or "الصف ٣"; family children without a grade show nothing */
-export const gradeLabel = (p: { kind: 'family' | 'guest'; grade?: number | null }, num: (n: number) => string) =>
-  p.grade ? `الصف ${num(p.grade)}` : p.kind === 'guest' ? 'روضة' : '';
+/** the grade's ordinal word, formal Arabic (the same spelling on every screen: «الصف الثاني», never «التاني» or «الصف ٢») */
+export const GRADE_WORDS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
+/** «الصف الثاني» for grade 2 */
+export const gradeName = (grade: number) => `الصف ${GRADE_WORDS[Math.min(6, Math.max(1, grade)) - 1]}`;
+/** the player's school stage: "روضة" (kindergarten) or "الصف الثالث"; family children without a grade show nothing.
+ *  (`num` is kept for the callers; the grade is written as a word, like the books' own titles.) */
+export const gradeLabel = (p: { kind: 'family' | 'guest'; grade?: number | null }, _num?: (n: number) => string) =>
+  p.grade ? gradeName(p.grade) : p.kind === 'guest' ? 'روضة' : '';
 export const playerName = (p: { kind: 'family' | 'guest'; name?: string; gender: 'm' | 'f' }) =>
   (p.name?.trim() || (p.kind === 'family' ? '' : p.gender === 'f' ? 'ضيفة' : 'ضيف'));
 export const say = (p: { gender: 'm' | 'f' } | null | undefined, m: string, f: string) => (p?.gender === 'f' ? f : m);

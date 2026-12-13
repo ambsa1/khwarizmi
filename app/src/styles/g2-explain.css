@@ -1,0 +1,32 @@
+/* Grade 2 maths explainers (screens/CExplain.tsx): captions, the short line before the start, the one start button.
+   Owned by the explainer code (helper E); the shared layout of .cx-screen stays in curriculum.css. */
+
+/* captions (review item 55): the sentence being spoken, always there and always the same height, so the stage never jumps.
+   Phone: under the stage, above the action bar (never over the picture). Wide screens: the side column (curriculum.css). */
+.cx-screen .cx-cap {
+  min-height: calc(2 * 1.55em + 16px); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0; padding: 8px 18px; direction: rtl; text-align: center;
+  font-family: Alexandria, Cairo, system-ui, sans-serif; font-size: clamp(22px, 5.6vw, 26px); font-weight: 600; line-height: 1.55;
+  color: #8A7966;                 /* the words still to come: readable, quieter */
+}
+.cx-screen .cx-cap .cx-line { display: block; max-width: 34em; }
+.cx-screen .cx-cap .cx-line span { transition: color .12s; }
+.cx-screen .cx-cap .said { color: var(--c-ink, #2B2118); }
+.cx-screen .cx-cap .g2-num { font-family: 'Baloo Bhaijaan 2', Alexandria, system-ui, sans-serif; font-weight: 700; }
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .cx-screen .cx-cap { font-size: 28px; padding: 16px 24px; min-height: 0; }
+}
+
+/* before the start: what the explainer is about, quietly over the stage (not a button) */
+.cx-poster {
+  position: absolute; inset: 0; margin: auto; width: fit-content; max-width: min(86%, 560px); height: fit-content;
+  padding: 14px 22px; border-radius: 24px; background: rgba(255, 253, 248, .94); box-shadow: 0 6px 24px rgba(90, 60, 20, .14);
+  font-size: 24px; line-height: 1.6; font-weight: 700; text-align: center; color: var(--c-ink, #2B2118); pointer-events: none;
+}
+
+/* the one start button (review item 20: there used to be a second one in the middle of the stage) */
+.cbtn.cx-go { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.cbtn.cx-go svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+
+@media (prefers-reduced-motion: reduce) { .cx-screen .cx-cap .cx-line span { transition: none; } }

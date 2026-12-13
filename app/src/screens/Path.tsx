@@ -152,7 +152,7 @@ function ZoneLadder({ world, mastered, next }: { world: WorldId; mastered: numbe
         return (
           <li key={z.id} className={(here ? 'here' : '') + (built === z.n ? ' full' : '')}>
             <span className="zone-name">{titles.get(z.id) ?? z.id}</span>
-            <span className="zone-houses" aria-label={`${built} من ${z.n}`}>
+            <span className="zone-houses" aria-label={`${num(built)} من ${num(z.n)}`}>
               {Array.from({ length: z.n }, (_, k) => <i key={k} className={k < built ? 'on' : k === built && here ? 'next' : undefined} />)}
             </span>
           </li>

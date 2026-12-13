@@ -202,3 +202,80 @@ export const keepHighest = (prev: Title, next: Title): Title => {
   const r = { none: 0, bronze: 1, silver: 2, gold: 3 } as const;
   return r[next] > r[prev] ? next : prev;
 };
+
+// ------------------------------------------------------------------ the lesson's mastery round (owner decision 2026-12-13)
+// A lesson is complete only when EVERY challenge question was answered right, unaided, at least once. "Unaided" = right at
+// the first touch, with all its cards, no hint and no answer shown in that asking. A question answered after a wrong try,
+// after the hint, with two cards, or whose answer was shown, goes into the mastery round. In the round a question that is
+// not answered unaided is explained and comes back later (after every other question still waiting). So that it can never
+// loop in a way that confuses the child: after RULES_ROUND.easyAfter such askings it is asked with two cards, and a right
+// first touch there closes it (the wrong answers stay in the log).
+export const RULES_ROUND = { easyAfter: 3 };
+export type Round = { queue: number[]; misses: Record<number, number> };
+/** the round for the questions that were not answered unaided in the challenge (in challenge order, each once) */
+export const roundStart = (need: number[]): Round => ({ queue: [...new Set(need)].sort((a, b) => a - b), misses: {} });
+/** the question being asked now (undefined = the round is over) */
+export const roundCurrent = (r: Round): number | undefined => r.queue[0];
+/** ask the current question with two cards? */
+export const roundEasy = (r: Round): boolean => r.queue.length > 0 && (r.misses[r.queue[0]] ?? 0) >= RULES_ROUND.easyAfter;
+/**
+ * After the child answered the current question: 'unaided' (right at the first touch) closes it; 'aided' (right after a
+ * hint) and 'shown' (the answer was shown) send it to the end of the queue, after the other questions still waiting.
+ */
+export function roundAfter(r: Round, outcome: 'unaided' | 'aided' | 'shown'): Round {
+  const [q, ...rest] = r.queue;
+  if (q == null) return r;
+  if (outcome === 'unaided') return { queue: rest, misses: r.misses };
+  return { queue: [...rest, q], misses: { ...r.misses, [q]: (r.misses[q] ?? 0) + 1 } };
+}
+export const roundDone = (r: Round) => r.queue.length === 0;
+/** A challenge answer is unaided only when it is right at the first touch with every card on the screen. */
+export const unaided = (o: { right: boolean; wrongsBefore: number; easier: boolean }) => o.right && o.wrongsBefore === 0 && !o.easier;
+
+// ------------------------------------------------------------------ the exam plan of a capped grade (owner decision 2026-12-13)
+/**
+ * A trip exam asks one question from EACH lesson of the trip. The final asks one from each lesson of trip 2, then review
+ * questions from trip 1 (at least one) up to the sitting cap, the review lessons taken in `reviewOrder` (see
+ * reviewRotation). Review questions come last, so the final never opens with a question of the first exam.
+ * Without a cap the final takes one review question from every lesson of trip 1.
+ */
+export function examPlan(lessons: BookLesson[], trip: 1 | 2 | 'final', cap: number | undefined, reviewOrder: string[] = []): string[] {
+  const ids = (t: 1 | 2) => lessons.filter(l => l.trip === t).map(l => l.id);
+  if (trip !== 'final') return fitExam(ids(trip), cap);
+  const t1 = ids(1), t2 = ids(2);
+  const order = [...reviewOrder.filter(id => t1.includes(id)), ...t1.filter(id => !reviewOrder.includes(id))];
+  const nReview = Math.min(t1.length, cap ? Math.max(1, cap - t2.length) : t1.length);
+  const main = fitExam(t2, cap ? cap - nReview : undefined);
+  return [...main, ...order.slice(0, nReview)];
+}
+
+/**
+ * The order in which trip-1 lessons are taken for review in the final: the weakest first («راجعني», then the lower
+ * level), then the one asked in an exam longest ago (never asked first), then book order. Retakes rotate this way.
+ */
+export function reviewRotation(ids: string[], states: LessonState[], attempts: Attempt[]): string[] {
+  const st = new Map(states.map(s => [s.lesson, s]));
+  const last = new Map<string, number>();
+  for (const a of attempts) if (a.ctx === 'exam' || a.ctx === 'seal') last.set(a.lesson, Math.max(last.get(a.lesson) ?? 0, a.ts));
+  const rank = (id: string) => [st.get(id)?.review ? 0 : 1, st.get(id)?.level ?? 0, last.get(id) ?? -Infinity, ids.indexOf(id)];
+  return [...ids].sort((a, b) => { const x = rank(a), y = rank(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
+}
+
+/**
+ * One question per slot from that lesson's pool, never the same question twice in a sitting: a question the child has
+ * not seen first (at random), otherwise the one seen longest ago, so the question of the last sitting is not asked again
+ * while the lesson has another. Unlike pickQuestions, a slot stays empty (null) only when its lesson has no question left.
+ */
+export function pickExam(slots: string[], pool: PoolItem[], attempts: Attempt[], rand: () => number = Math.random): (string | null)[] {
+  const lastSeen = new Map<string, number>();
+  for (const a of attempts) lastSeen.set(a.qid, Math.max(lastSeen.get(a.qid) ?? 0, a.ts));
+  const used = new Set<string>();
+  return slots.map(lesson => {
+    const cands = pool.filter(p => p.lesson === lesson && !used.has(p.qid));
+    if (!cands.length) return null;
+    const unseen = cands.filter(p => !lastSeen.has(p.qid));
+    const choice = unseen.length ? unseen[Math.min(unseen.length - 1, Math.floor(rand() * unseen.length))]
+      : [...cands].sort((a, b) => (lastSeen.get(a.qid) as number) - (lastSeen.get(b.qid) as number))[0];
+    used.add(choice.qid); return choice.qid;
+  });
+}

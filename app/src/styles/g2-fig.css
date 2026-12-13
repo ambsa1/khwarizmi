@@ -1,0 +1,23 @@
+/* Grade 2 maths: readable numbers, drawn comparison signs, and keyboard focus on the touchable parts of the figures
+   (school/digits.tsx, school/gfig.tsx, school/cui.tsx). Owned by the figure code; screens' own styles stay in their files. */
+
+/* a number: a little air between its digits (١١ and ١٠٠٠ separate), never broken across lines */
+.g2-num { letter-spacing: .07em; white-space: nowrap; unicode-bidi: isolate; }
+/* the zero is a tiny dot in every font: drawn 1.4× bigger and set back down on the middle of the digits */
+.g2-num .g2-z { font-size: 1.4em; line-height: 0; position: relative; top: .09em; }
+
+/* the comparison sign (drawn, never a mirrored text glyph): 1em, follows the text colour */
+.g2-sign { display: inline-flex; align-items: center; vertical-align: -.12em; margin: 0 .12em; }
+.g2-sign svg { width: .9em; height: .9em; display: block; overflow: visible; }
+.ccard .g2-sign svg, .cards .g2-sign svg { width: 1.1em; height: 1.1em; }
+.ccard .card-sign { display: inline-flex; width: 1.5em; height: 1.5em; }
+.ccard .card-sign svg { width: 100%; height: 100%; overflow: visible; }
+
+/* screen-reader text (own copy, so the figure code does not depend on another stylesheet) */
+.g2-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* the touchable parts of a figure: reachable by Tab, Enter / Space touch them; a clear ring when focused */
+svg.gfig .gf-tap { cursor: pointer; outline: none; }
+svg.gfig .gf-tap .gf-ring { opacity: 0; transition: opacity .15s; pointer-events: none; }
+svg.gfig .gf-tap:focus-visible .gf-ring { opacity: 1; }
+svg.gfig .gf-tap:focus { outline: none; }

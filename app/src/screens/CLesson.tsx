@@ -15,11 +15,13 @@ import { Cards, Say, type CardView, type Line } from '../school/cui';
 import { Voice, loadVoiceIndex } from '../school/voice';
 import { Sfx } from '../school/sfx';
 import { g } from '../school/book';
-import { useMastery } from '../school/masteryStore';
-import type { Ctx } from '../school/mastery';
+import { useMastery, recordOf } from '../school/masteryStore';
+import { resumeStage } from '../school/masteryRecord';
+import { roundAfter, roundCurrent, roundDone, roundEasy, roundStart, unaided, type Ctx, type Round } from '../school/mastery';
 import { usePrefersReduced } from '../ui/kit';
 import { GLesson } from './GLesson';
 import { GExam } from './GExam';
+import '../styles/g2-logic.css';
 
 const BOOK = BOOK_ID, LESSON = D01.id;
 // the stage names are imperatives: boy and girl forms
@@ -31,7 +33,8 @@ const PH = { predict: L('ث-توقع', 'قبل أن نكتشف… ما رأيك�
   turn: L('ث-دورنا', 'الآن دورنا. نحلّ الخطوة التالية.'), choose: L('ث-اختر', 'نختار الإجابة الصحيحة.'), complete: L('ث-أكمل', 'نكمل الجملة بالبطاقة المناسبة.'),
   again: L('ث-محاولة', 'لنحاول مرة أخرى.'), hint: L('ث-تلميح', 'هذه مساعدة صغيرة.'), answer: L('ث-الجواب', 'هذا هو الجواب الصحيح.'),
   mastery: L('ث-اتقان', 'جولة الإتقان: نعيد الأسئلة التي احتاجت أكثر من محاولة.'), missing: L('ث-تذكر-ناقصة', 'نكمل كل فكرة بالكلمة الناقصة.'),
-  puzzle: L('ث-رجوع-لغز', 'نعود إلى السؤال الأول. ما الجواب الآن؟'), next: L('ث-التالي', 'هيّا إلى الخطوة التالية.'), end: L('ث-انتهى-درس', 'انتهى الدرس.') };
+  puzzle: L('ث-رجوع-لغز', 'نعود إلى السؤال الأول. ما الجواب الآن؟'), next: L('ث-التالي', 'هيّا إلى الخطوة التالية.'), end: L('ث-انتهى-درس', 'انتهى الدرس.'),
+  later: L(null, 'نعود إلى هذا السؤال بعد قليل.') };   // text only: said after an answer was shown in the mastery round
 const STAGE_PH = ['ث-مرحلة-توقع', 'ث-مرحلة-اكتشف', 'ث-مرحلة-جرب', 'ث-مرحلة-تحد', 'ث-مرحلة-تذكر'];
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -39,10 +42,12 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 type Phase =
   | { k: 'predict' } | { k: 'me' } | { k: 'together' } | { k: 'you' } | { k: 'board' }
   | { k: 'demo' } | { k: 'order'; dir: 'asc' | 'desc' }
-  | { k: 'challenge'; i: number } | { k: 'extra-offer' } | { k: 'extra' } | { k: 'mastery'; list: number[]; j: number; tries: number }
+  | { k: 'challenge'; i: number } | { k: 'extra-offer' } | { k: 'extra' } | { k: 'mastery'; r: Round }
   | { k: 'core' } | { k: 'missing' } | { k: 'puzzle' } | { k: 'family' } | { k: 'done' };
 const stageOf = (p: Phase) => (p.k === 'predict' ? 0 : ['me', 'together', 'you', 'board'].includes(p.k) ? 1 : ['demo', 'order'].includes(p.k) ? 2
   : ['challenge', 'extra-offer', 'extra', 'mastery'].includes(p.k) ? 3 : 4);
+/** a lesson left in the middle continues at the start of the stage it reached (never past the recall, never at the end) */
+const STAGE_START: Phase[] = [{ k: 'predict' }, { k: 'me' }, { k: 'demo' }, { k: 'challenge', i: 0 }, { k: 'core' }];
 
 /** the lesson screen of the book: د01 is hand-built here, every later lesson runs from data (GLesson), the exams in GExam */
 export function CLesson() {
@@ -72,7 +77,7 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
   const stage = useMemo(() => createD01Stage(i => onSackRef.current(i), done => setBoardDone(done)), []);
   const { ctl } = stage;
   const clock = () => (reduced ? 1e4 : (performance.now() - t0.current) / 1000);
-  const [phase, setPhase] = useState<Phase>({ k: 'predict' });
+  const [phase, setPhase] = useState<Phase>(() => STAGE_START[resumeStage(recordOf(pid), BOOK, LESSON, 4)]);
   const [lines, setLines] = useState<Line[]>([]);       // what the question area shows now (question, reply, hint…)
   const [cards, setCards] = useState<CardView[]>([]);
   const [sel, setSel] = useState<string | null>(null);
@@ -84,6 +89,8 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
   const firstTryAll = useRef(true);
   const needMastery = useRef<number[]>([]);
   const wrongs = useRef(0);
+  const easier = useRef(false);    // this asking dropped to two cards
+  const roundIntro = useRef(false); // «جولة الإتقان» is said once, before its first question
   const onSackRef = useRef<(i: number) => void>(() => {});
   const say = (ids: (string | null)[], delay = 500) => wait(delay).then(() => Voice.say(BOOK, ids.filter(Boolean) as string[], gender));
   const show = (ls: Line[], cs: CardView[] = [], act: typeof action = null) => { setLines(ls); setCards(cs); setSel(null); setAction(act); };
@@ -94,6 +101,7 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
   useEffect(() => {
     let live = true;
     const st = stageOf(phase);
+    if (phase.k !== 'done') useMastery.getState().resumeAt(pid, BOOK, LESSON, st);
     (async () => {
       switch (phase.k) {
         case 'predict':
@@ -111,7 +119,8 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
           await wait(500); go({ k: 'together' }); break;
         case 'together':
           ctl.setTappable([1]); show([PH.touch]);
-          onSackRef.current = async i => { if (i !== 1) return; ctl.setTappable([]); ctl.open(1); ctl.sym(AR(20), COL.tenText);
+          // one touch opens the sack (a quick second touch is ignored, it would start the next step twice)
+          onSackRef.current = async i => { if (i !== 1) return; onSackRef.current = () => {}; ctl.setTappable([]); ctl.open(1); ctl.sym(AR(20), COL.tenText);
             show([D01.discover.together]); await Voice.say(BOOK, D01.discover.together.id!, gender); if (live) go({ k: 'you' }); };
           await say([PH.touch.id]); break;
         case 'you': {
@@ -139,21 +148,26 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
           await say([phase.dir === 'asc' ? PH.turn.id : PH.order.id]); break;
         }
         case 'challenge': {
-          const q = D01.challenge[phase.i]; wrongs.current = 0;
+          const q = D01.challenge[phase.i]; wrongs.current = 0; easier.current = false;
           ctl.mode(q.figure);
           show([q.q], asCards(q.cards, 'c'));
           const instr = q.form.startsWith('أكمل') ? PH.complete.id : PH.choose.id;
           await say(phase.i === 0 ? [STAGE_PH[3], instr, q.q.id] : [instr, q.q.id]); break;
         }
         case 'extra-offer':
-          show([L(null, g('{أجبتَ|أجبتِ} عن كل الأسئلة من أول مرة!', gender))], [], null); break;
+          // text only (no recording): the two choices are spelled out, and the buttons say what each does
+          show([L(null, '{أجبتَ|أجبتِ} عن كل الأسئلة من أول مرة!'), L(null, 'هل {تريد|تريدين} تحدّيًا إضافيًا؟')], [], null); break;
         case 'extra':
           ctl.mode('bags10'); show([D01.extra.q], asCards(D01.extra.cards, 'x'));
           await say([D01.extra.q.id]); break;
         case 'mastery': {
-          const q = D01.challenge[phase.list[phase.j]]; ctl.mode(q.figure);
-          show([q.q], asCards(q.cards, 'm'));
-          await say(phase.j === 0 && phase.tries === 0 ? [PH.mastery.id, q.q.id] : [q.q.id]); break;
+          const qi = roundCurrent(phase.r); if (qi == null) break;     // an empty round goes on to the recall (effect below)
+          const q = D01.challenge[qi]; wrongs.current = 0; ctl.mode(q.figure);
+          // after repeated misses the question is asked with two cards: the right one and one other
+          const wrong = shuffle(q.cards.filter(c => !c.right))[0], right = q.cards.find(c => c.right)!;
+          show([q.q], roundEasy(phase.r) && wrong ? shuffle([{ key: 'm0', text: right.text, id: right.id }, { key: 'm1', text: wrong.text, id: wrong.id }]) : asCards(q.cards, 'm'));
+          const intro = !roundIntro.current; roundIntro.current = true;
+          await say(intro ? [PH.mastery.id, q.q.id] : [q.q.id]); break;
         }
         case 'core':
           ctl.mode('blank'); ctl.sym(AR(100), COL.tenText);
@@ -236,25 +250,40 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
     const idx = +key.slice(1);
     // predictions are never judged
     if (phase.k === 'predict') {
+      // a guess is never scored, but the answer is honest: the right card lights, a different pick is set aside, and the
+      // solution line is shown and said before the discovery starts
       const c = cards.find(x => x.key === key)!; setPrediction(c.text);
-      setCards(cs => cs.map(x => ({ ...x, state: x.key === key ? 'glow' : 'off' })));
-      await say([PH.count.id], 200); go({ k: 'me' }); return;
+      const isRight = (t: string) => !!D01.predict.cards.find(y => y.text === t)?.right;
+      setCards(cs => cs.map(x => ({ ...x, state: isRight(x.text) ? 'right' : x.key === key ? 'faded' : 'off' })));
+      setLines([L(null, isRight(c.text) ? '{توقّعتَ|توقّعتِ} جيدًا!' : 'ليس هذا. نكتشف السبب الآن.'), D01.predict.solution]);
+      await say([D01.predict.solution.id], 200);
+      setAction({ label: 'التالي', go: () => go({ k: 'me' }) }); return;
     }
     const pick = cards.find(x => x.key === key)!;
-    const pool: Card[] = phase.k === 'challenge' || phase.k === 'mastery' ? D01.challenge[phase.k === 'challenge' ? phase.i : phase.list[phase.j]].cards
+    const pool: Card[] = phase.k === 'challenge' || phase.k === 'mastery' ? D01.challenge[phase.k === 'challenge' ? phase.i : roundCurrent(phase.r) ?? 0].cards
       : phase.k === 'extra' ? D01.extra.cards : phase.k === 'core' ? D01.recall.core.cards : D01.recall.missing.cards;
     const card = pool.find(c => c.text === pick.text)!; void idx;
     if (phase.k === 'challenge') return challengeAnswer(D01.challenge[phase.i], card, key);
     if (phase.k === 'mastery') {
-      const q = D01.challenge[phase.list[phase.j]]; rec(q.qid, !!card.right, 'mastery');
-      if (card.right) { Sfx.play('correct'); setCards(cs => cs.map(x => ({ ...x, state: x.key === key ? 'right' : 'off' }))); setLines([q.explain]); ctl.solved();
-        await Voice.say(BOOK, q.explain.id!, gender); nextMastery(phase); return; }
-      if (phase.tries >= 1) {   // failed twice: a short review of the idea, then the lesson goes on (it returns in «مراجعة اليوم»)
-        setCards(cs => cs.map(x => ({ ...x, state: pool.find(c => c.text === x.text)?.right ? 'right' : 'off' }))); setLines([PH.answer, q.explain]);
-        await Voice.say(BOOK, [PH.answer.id!, q.explain.id!], gender); nextMastery(phase); return;
+      // every question must be answered right, unaided, once: right at the first touch closes it; right after the hint, or
+      // a shown answer, sends it to the end of the round (roundAfter); with two cards a right first touch closes it too
+      const q = D01.challenge[roundCurrent(phase.r)!]; rec(q.qid, !!card.right, 'mastery');
+      if (card.right) {
+        const outcome = wrongs.current === 0 ? 'unaided' : 'aided', r = roundAfter(phase.r, outcome);
+        Sfx.play('correct'); setCards(cs => cs.map(x => ({ ...x, state: x.key === key ? 'right' : 'off' }))); ctl.solved();
+        setLines(outcome === 'unaided' ? [q.explain] : [q.explain, PH.later]);
+        await Voice.say(BOOK, q.explain.id!, gender); nextRound(r); return;
       }
-      setLines([card.reply ?? PH.again, q.hint]); ctl.hint(); await Voice.say(BOOK, [(card.reply ?? PH.again).id!, q.hint.id!], gender);
-      setAction({ label: 'نحاول مرة أخرى', go: () => go({ ...phase, tries: phase.tries + 1 }) }); return;
+      wrongs.current++;
+      if (wrongs.current >= 2 || roundEasy(phase.r)) {
+        // the answer is shown as teaching, and the question comes back later in the round
+        setCards(cs => cs.map(x => ({ ...x, state: pool.find(c => c.text === x.text)?.right ? 'right' : x.key === key ? 'faded' : 'off' }))); ctl.solved();
+        setLines([PH.answer, q.explain, PH.later]);
+        await Voice.say(BOOK, [PH.answer.id!, q.explain.id!], gender); nextRound(roundAfter(phase.r, 'shown')); return;
+      }
+      // first miss: the reason for this card and the hint; the card fades and she chooses again
+      setCards(cs => cs.map(x => (x.key === key ? { ...x, state: 'faded' } : x)));
+      setLines([q.q, card.reply ?? PH.again, q.hint]); ctl.hint(); await Voice.say(BOOK, [(card.reply ?? PH.again).id!, q.hint.id!], gender); return;
     }
     // extra challenge and recall: right -> next; not right -> show the right answer and why (light ladder: retrieval, not a test)
     const qid = phase.k === 'extra' ? D01.extra.qid : phase.k === 'core' ? D01.recall.core.qid : D01.recall.missing.qid;
@@ -269,39 +298,40 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
 
   const challengeAnswer = async (q: ChallengeQ, card: Card, key: string) => {
     if (phase.k !== 'challenge') return;
-    const easier = cards.length === 2;
     rec(q.qid, !!card.right, 'challenge');
     if (card.right) {
-      if (wrongs.current > 0) { firstTryAll.current = false; if (!needMastery.current.includes(phase.i)) needMastery.current.push(phase.i); }
+      // only a right first touch with every card is unaided; anything else comes back in the mastery round
+      if (!unaided({ right: true, wrongsBefore: wrongs.current, easier: easier.current })) { firstTryAll.current = false; if (!needMastery.current.includes(phase.i)) needMastery.current.push(phase.i); }
       Sfx.play('correct'); ctl.solved(); setCards(cs => cs.map(x => ({ ...x, state: x.key === key ? 'right' : 'off' })));
       setLines([q.q, q.explain]); await Voice.say(BOOK, q.explain.id!, gender);
-      const nx: Phase = phase.i < 3 ? { k: 'challenge', i: phase.i + 1 } : firstTryAll.current ? { k: 'extra-offer' }
-        : { k: 'mastery', list: [...needMastery.current], j: 0, tries: 0 };
+      const nx: Phase = phase.i < D01.challenge.length - 1 ? { k: 'challenge', i: phase.i + 1 } : firstTryAll.current ? { k: 'extra-offer' }
+        : { k: 'mastery', r: roundStart(needMastery.current) };
       setAction({ label: 'التالي', go: () => go(nx) }); return;
     }
     wrongs.current++; firstTryAll.current = false;
+    if (!needMastery.current.includes(phase.i)) needMastery.current.push(phase.i);
     if (wrongs.current === 1) {
       // first wrong: the reply for THIS card says why, a visual hint lights the right part, the card fades
       setCards(cs => cs.map(x => (x.key === key ? { ...x, state: 'faded' } : x))); setSel(null);
       ctl.hint(); setLines([q.q, card.reply ?? PH.again, q.hint]);
       await Voice.say(BOOK, [card.reply?.id ?? PH.again.id!, q.hint.id!], gender); return;
     }
-    if (!easier) {
+    if (!easier.current) {
       // second wrong: the easier question (the right card and this last idea), the hint stays above
-      if (!needMastery.current.includes(phase.i)) needMastery.current.push(phase.i);
+      easier.current = true;
       const right = q.cards.find(c => c.right)!;
       setCards(shuffle([{ key: 'e0', text: right.text, id: right.id }, { key: 'e1', text: card.text, id: card.id }])); setSel(null);
       setLines([q.hint, q.q]); await Voice.say(BOOK, [PH.hint.id!, q.hint.id!, q.q.id!], gender); return;
     }
     // wrong in the easier question: the right card lights with the reason
-    setCards(cs => cs.map(x => ({ ...x, state: x.text === q.cards.find(c => c.right)!.text ? 'right' : 'off' })));
+    setCards(cs => cs.map(x => ({ ...x, state: x.text === q.cards.find(c => c.right)!.text ? 'right' : x.key === key ? 'faded' : 'off' }))); ctl.solved();
     setLines([q.q, PH.answer, q.explain]); await Voice.say(BOOK, [PH.answer.id!, q.explain.id!], gender);
-    setAction({ label: 'التالي', go: () => go(phase.i < 3 ? { k: 'challenge', i: phase.i + 1 } : { k: 'mastery', list: [...needMastery.current], j: 0, tries: 0 }) });
+    setAction({ label: 'التالي', go: () => go(phase.i < D01.challenge.length - 1 ? { k: 'challenge', i: phase.i + 1 } : { k: 'mastery', r: roundStart(needMastery.current) }) });
   };
-  const nextMastery = (ph: Extract<Phase, { k: 'mastery' }>) =>
-    setAction({ label: 'التالي', go: () => go(ph.j + 1 < ph.list.length ? { k: 'mastery', list: ph.list, j: ph.j + 1, tries: 0 } : { k: 'core' }) });
+  const nextRound = (r: Round) => setAction({ label: 'التالي', go: () => go(roundDone(r) ? { k: 'core' } : { k: 'mastery', r }) });
   // a mastery round with nothing to repeat goes straight to recall
-  useEffect(() => { if (phase.k === 'mastery' && phase.list.length === 0) go({ k: 'core' }); }, [phase]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (phase.k === 'mastery' && roundDone(phase.r)) go({ k: 'core' }); }, [phase]);
 
   const cur = stageOf(phase);
   const showCards = phase.k === 'order' ? orderCands : cards;
@@ -343,14 +373,14 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
       <footer className="cl-action">
         {sel && phase.k !== 'order' ? <button className="cbtn" onClick={() => void judge(sel)}>تأكيد</button>
           : action ? <button className="cbtn" onClick={() => { action.go(); }}>{action.label}</button>
-          : phase.k === 'extra-offer' ? <button className="cbtn" onClick={() => go({ k: 'core' })}>التالي</button>
+          : phase.k === 'extra-offer' ? <button className="cbtn" onClick={() => go({ k: 'core' })}>نكمل الدرس</button>
           : <span className="cl-wait" aria-hidden />}
       </footer>
       <AnimatePresence>
         {confirmExit && (
           <motion.div className="cl-modal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <div className="cl-modal-box">
-              <p>{g('نخرج من الدرس؟ {ستبدأ|ستبدئين} من أوّله في المرّة القادمة.', gender)}</p>
+              <p>{g('نخرج من الدرس؟ في المرّة القادمة نكمل من المرحلة الّتي {وصلتَ|وصلتِ} إليها.', gender)}</p>
               <button className="cbtn" onClick={() => setConfirmExit(false)}>نكمّل الدرس</button>
               <button className="cbtn ghost" onClick={() => { Voice.stop(); useApp.getState().go('cbook'); }}>نخرج</button>
             </div>
