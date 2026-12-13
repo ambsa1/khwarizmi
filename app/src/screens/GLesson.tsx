@@ -43,6 +43,8 @@ const instrFor = (id: string | null, part: Part): string | null => {
   if (!id) return id;
   if (part.k === 'taps' || part.k === 'count') return ['ث-اكتشف-لمس', 'ث-نعد-معا', 'ث-مثال', 'ث-دورنا'].includes(id) ? id : 'ث-اكتشف-لمس';
   if (part.k === 'choose') return id === 'ث-أكمل' && /□|_{2,}/.test(part.q) ? id : 'ث-اختر';
+  // boxes in a number, a table or a sum are not a sentence: «نكمل الجملة…» or «نسحب…» there would not fit what is on screen
+  if ((part.k === 'place' || part.k === 'table' || part.k === 'column') && ['ث-أكمل', 'ث-سحب', 'ث-اكتشف-تتبع', 'ث-اكتشف-لمس', 'ث-وصل'].includes(id)) return 'ث-اختر';
   if (['ث-سحب', 'ث-اكتشف-تتبع', 'ث-اكتشف-لمس', 'ث-وصل'].includes(id))
     return part.k === 'order' || part.k === 'words' ? 'ث-رتب' : part.k === 'sort' ? 'ث-صنف' : 'ث-أكمل';
   return id;
@@ -190,7 +192,7 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
     const vals: string[] = [];
     let calm = 0;                                                      // a quick second touch after a right card is ignored
     const ask = (j: number) => {
-      if (j >= seq.length) { pickRef.current = () => {}; setFig(seq[seq.length - 1].fig([...vals, '§'])); setLines(base); done(); return; }
+      if (j >= seq.length) { pickRef.current = () => {}; setFig(seq[seq.length - 1].fig([...vals, '§'])); setLines(base); setCards([]); done(); return; }   // no cards left to touch once every box is filled
       const s = seq[j]; setFig(s.fig(vals));
       const cand = shuffle([s.want, ...shuffle(s.pool.filter(v => v !== s.want)).slice(0, 2)]);
       let miss = 0;

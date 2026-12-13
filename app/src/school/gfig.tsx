@@ -271,10 +271,11 @@ function Groups({ f, tap, h }: { f: Extract<Fig, { k: 'groups' }>; tap: (t: stri
   const r = RATIO[f.img];
   const lab = f.totals !== false ? 46 : 0;
   // what stands above the picture (cookies on a flat tray, pencils in a box) counts in its height (× the picture's width)
-  const ext = f.inner === 'cookies' ? 0.38 : f.inner === 'pencils' ? 0.27 / r : 0;
+  const ext = f.inner === 'cookies' ? 0.32 : f.inner === 'pencils' ? 0.27 / r : 0;
   const iw = Math.min(cw * 0.86, (ch - lab) * 0.9 / (1 / r + ext)), ih = iw / r, up = ext * iw;
   // merged: the holders pile up into one tall stack in the middle, the number under it
-  const stackStep = Math.min(ih * 0.32, Math.max(8, (bottom - top - 150 - ih * 1.25) / Math.max(1, f.n - 1)));
+  // (no scale here: the motion transform scales around the canvas corner, not the picture, so a scale pulls the pile apart)
+  const stackStep = Math.min(ih * 0.32, Math.max(8, (bottom - top - 150 - ih) / Math.max(1, f.n - 1)));
   const order = [...f.on].sort((a, b) => a - b);     // running totals follow the holders' places (right to left), whatever was opened first
   return (
     <g>
@@ -286,7 +287,7 @@ function Groups({ f, tap, h }: { f: Extract<Fig, { k: 'groups' }>; tap: (t: stri
         const k = order.indexOf(i);
         return (
           <Tap key={i} on={canTap} name={`${nm(f.img)} ${AR(i + 1)}`} act={() => tap('g' + i)} ring={[x - 8, y - 8 - up, iw + 16, ih + 16 + up]} data-i={i}
-            animate={f.merged ? { x: 400 - cx, y: bottom - 150 - ih * 0.7 - cy - i * stackStep, scale: 1.25, opacity: 1 } : { x: 0, y: 0, scale: 1, opacity: f.on.length && !open && !canTap ? 0.55 : 1 }}
+            animate={f.merged ? { x: 400 - cx, y: bottom - 150 - ih * 0.5 - cy - i * stackStep, scale: 1, opacity: 1 } : { x: 0, y: 0, scale: 1, opacity: f.on.length && !open && !canTap ? 0.55 : 1 }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: f.merged ? i * 0.04 : 0 }}>
             <rect x={x - 6} y={y - 6 - up} width={iw + 12} height={ih + 12 + up} rx={16} fill={open && !f.merged ? 'rgba(255,194,74,.16)' : 'transparent'} />
             <Glow x={x - 8} y={y - 8 - up} w={iw + 16} h={ih + 16 + up} on={canTap} />
@@ -297,10 +298,10 @@ function Groups({ f, tap, h }: { f: Extract<Fig, { k: 'groups' }>; tap: (t: stri
             })}
             {f.inner === 'balls' && Array.from({ length: f.per }, (_, j) => (
               <circle key={j} cx={cx + ((f.per - 1) / 2 - j) * iw * 0.21} cy={y + ih * 0.2} r={iw * 0.09} fill={['#E0533D', '#2F7FD1', '#3BA55C'][j % 3]} stroke="#fff" strokeWidth={2} />))}
-            {/* cookies on the tray in rows of three, the back row above the front one: big, none covering another */}
+            {/* cookies on the tray in rows of three, the front row resting on the dish, the back row above it: big, none covering another */}
             {f.inner === 'cookies' && Array.from({ length: f.per }, (_, j) => {
               const s = iw * 0.27, c3 = j % 3, row = Math.floor(j / 3);
-              return <image key={j} href={ART('cookie')} x={cx + (1 - c3) * s * 1.08 - s / 2} y={y + ih * 0.42 - row * s * 1.04 - s - s * 0.35} width={s} height={s} />;
+              return <image key={j} href={ART('cookie')} x={cx + (1 - c3) * s * 1.08 - s / 2} y={y + ih * 0.7 - row * s * 1.04 - s} width={s} height={s} />;
             })}
             {f.inner === 'pencils' && Array.from({ length: f.per }, (_, j) => {
               const px = x + iw * 0.12 + j * iw * 0.068;
@@ -427,6 +428,8 @@ function Line({ f, tap }: { f: Extract<Fig, { k: 'line' }>; tap: (t: string) => 
   const every = f.max <= 12 ? 1 : f.max <= 30 ? (f.step >= 3 ? f.step : 2) : f.step;
   const pos = f.done * f.step, r = RATIO[f.animal], ah = 96, aw = ah * r;
   const hgt = Math.min(140, (X(f.step) - X(0)) * 0.9);
+  // numbers as big as the room between them allows (on a phone the line is drawn at less than half size)
+  const ls = Math.max(30, Math.min(46, (X(every) - X(0)) * 0.6)), hs = Math.max(32, Math.min(44, (X(f.step) - X(0)) * 0.5));
   return (
     <Tap on={f.tap} name="القفزة التالية" act={() => tap('hop')} ring={[X(pos) - aw / 2 - 8, y - ah - 12, aw + 16, ah + 16]}>
       <rect x={20} y={60} width={760} height={380} fill="transparent" />
@@ -434,14 +437,14 @@ function Line({ f, tap }: { f: Extract<Fig, { k: 'line' }>; tap: (t: string) => 
       {Array.from({ length: f.max + 1 }, (_, v) => (
         <g key={v}>
           <rect x={X(v) - 1.5} y={y - (v % every === 0 ? 14 : 8)} width={3} height={v % every === 0 ? 28 : 16} fill={FC.ink} />
-          {v % every === 0 && <T x={X(v)} y={y + 44} s={f.max > 12 ? 30 : 34} c={v > 0 && v % f.step === 0 && v <= pos ? FC.tenText : FC.soft}>{AR(v)}</T>}
+          {v % every === 0 && <T x={X(v)} y={y + 18 + ls * 0.6} s={ls} c={v > 0 && v % f.step === 0 && v <= pos ? FC.tenText : FC.soft}>{AR(v)}</T>}
         </g>))}
       {Array.from({ length: f.done }, (_, k) => {
         const a = X(k * f.step), b = X((k + 1) * f.step), m = (a + b) / 2;
         return <motion.path key={k} d={`M${a} ${y - 6} Q${m} ${y - hgt} ${b} ${y - 6}`} fill="none" stroke={FC.gold} strokeWidth={5} strokeLinecap="round"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45 }} />;
       })}
-      {Array.from({ length: f.done }, (_, k) => <T key={'n' + k} x={(X(k * f.step) + X((k + 1) * f.step)) / 2} y={y - hgt / 2 - 30} s={32} c={FC.oneText}>{AR(f.step)}</T>)}
+      {Array.from({ length: f.done }, (_, k) => <T key={'n' + k} x={(X(k * f.step) + X((k + 1) * f.step)) / 2} y={y - hgt / 2 - 30} s={hs} c={FC.oneText}>{AR(f.step)}</T>)}
       <motion.image href={ART(f.animal)} width={aw} height={ah} animate={{ x: X(pos) - aw / 2, y: y - ah - 4 }} initial={false} transition={{ duration: 0.45, ease: 'easeOut' }} />
       {f.tap && <Glow x={X(pos) - aw / 2 - 8} y={y - ah - 12} w={aw + 16} h={ah + 16} on />}
       {f.label && f.done === f.hops && <motion.g {...pop}><T x={400} y={434} s={46} c={FC.hunText}>{f.label}</T></motion.g>}
@@ -474,7 +477,7 @@ function Table({ f, h, tap }: { f: Extract<Fig, { k: 'table' }>; h: number; tap:
     <g>
       {f.rows.map((p, i) => {
         const col = one ? 0 : i < 5 ? 0 : 1, r = one ? i : i % 5, x = one ? 400 : col === 0 ? 590 : 210, y = one ? 56 + r * 94 : 60 + r * 86;
-        const k = one ? 1.45 : 1, rh = 72 * (one ? 1.2 : 1), s = 40 * (one ? 1.3 : 1);
+        const k = one ? 1.45 : 1, rh = one ? 86 : 80, s = one ? 52 : 48;   // two columns: still big enough to read on a phone
         const canTap = f.tap === i;
         if (f.flip === i) return <g key={i}>
           <rect x={x - 170 * k} y={y - rh / 2} width={340 * k} height={rh} rx={16} fill="rgba(255,194,74,.22)" stroke={FC.gold} strokeWidth={5} />
@@ -484,7 +487,7 @@ function Table({ f, h, tap }: { f: Extract<Fig, { k: 'table' }>; h: number; tap:
           <Glow x={x - 170 * k - 6} y={y - rh / 2 - 6} w={340 * k + 12} h={rh + 12} on={canTap} />
           <T x={x + 60 * k} y={y} s={s}>{`${AR(f.n)} × ${AR(i + 1)} =`}</T>
           {p == null ? <rect x={x - 140 * k} y={y - 30} width={84 * k} height={60} rx={10} fill="none" stroke={f.focus === i ? FC.gold : FC.line} strokeWidth={4} strokeDasharray="8 6" />
-            : <motion.g key={'v' + i + p} {...pop}><T x={x - 98 * k} y={y} s={42 * (one ? 1.3 : 1)} c={FC.tenText}>{AR(p)}</T></motion.g>}
+            : <motion.g key={'v' + i + p} {...pop}><T x={x - 98 * k} y={y} s={one ? 55 : 50} c={FC.tenText}>{AR(p)}</T></motion.g>}
         </Tap>;
       })}
     </g>
@@ -521,7 +524,8 @@ function Compare({ f, tap }: { f: Extract<Fig, { k: 'compare' }>; tap: (t: strin
 function ArrayFig({ f, tap }: { f: Extract<Fig, { k: 'array' }>; tap: (t: string) => void }) {
   const covered = f.cover && !f.hint && !f.answer ? f.cover : null;
   const one = (a: { rows: number; cols: number; label?: string }, cx: number, w: number, key: string) => {
-    const s = Math.min(54, w / Math.max(a.cols, 1), 300 / Math.max(a.rows, 1)), x0 = cx + ((a.cols - 1) * s) / 2, y0 = 220 - ((a.rows - 1) * s) / 2;
+    // pictures (coins, trees) as big as the room allows
+    const s = Math.min(f.img ? 80 : 54, w / Math.max(a.cols, 1), 310 / Math.max(a.rows, 1)), x0 = cx + ((a.cols - 1) * s) / 2, y0 = 220 - ((a.rows - 1) * s) / 2;
     if (covered) {
       // each row a band with how many it holds («a groups of b»), or «؟» where that is the question
       // more than six bands stand in two columns (the first on the right) so each band and its number stay big
