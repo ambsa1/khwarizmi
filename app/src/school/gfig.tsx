@@ -107,6 +107,8 @@ function Tap({ on, name, act, ring, children, ...rest }: { on?: boolean; name: s
   return (
     <motion.g {...rest} className="gf-tap" tabIndex={0} role="button" aria-label={name} onClick={act}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); kbd.at = Date.now(); act(); } }}>
+      {/* the whole ring is the touch target, not only the drawn lines inside it (a thin pan or a line was hard to hit) */}
+      {ring && <rect x={ring[0]} y={ring[1]} width={ring[2]} height={ring[3]} fill="transparent" pointerEvents="all" />}
       {children}
       {ring && <rect className="gf-ring" x={ring[0] - 6} y={ring[1] - 6} width={ring[2] + 12} height={ring[3] + 12} rx={ring[4] ?? 20} fill="none" stroke={FC.focus} strokeWidth={5} strokeDasharray="12 7" />}
     </motion.g>

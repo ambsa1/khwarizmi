@@ -109,6 +109,13 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
   };
   const [phase, setPhase] = useState<Phase>(() => devJump() ?? startOf(resumeStage(recordOf(pid), BOOK, LESSON, 4)));
   const [fig, setFig] = useState<Fig>(D.scene);
+  // developer review only (?dev=1&tap=ms): touches the first glowing part of the picture every ms, to walk a discovery
+  useEffect(() => {
+    const q = new URLSearchParams(location.search), ms = q.get('dev') === '1' ? +(q.get('tap') ?? 0) : 0;
+    if (!(ms >= 300)) return;
+    const t = setInterval(() => document.querySelector('.gf-tap')?.dispatchEvent(new MouseEvent('click', { bubbles: true })), ms);
+    return () => clearInterval(t);
+  }, []);
   const [lines, setLines] = useState<Line[]>([]);
   const [cards, setCards] = useState<CardView[]>([]);
   const [sel, setSel] = useState<string | null>(null);
