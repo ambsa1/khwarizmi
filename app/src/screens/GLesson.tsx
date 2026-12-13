@@ -58,6 +58,14 @@ const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const isNum = (s: string) => /^[٠-٩]+$/.test(s);
 
+/** developer review only (?dev=1&phase=try2|challenge3|sentence|missing|done): open a lesson at one of its steps */
+const devJump = (): Phase | null => {
+  const q = new URLSearchParams(location.search), m = q.get('dev') === '1' ? q.get('phase')?.match(/^([a-z]+)(\d*)$/) : null;
+  if (!m) return null;
+  const i = Math.max(0, (+m[2] || 1) - 1);
+  return m[1] === 'disc' ? { k: 'disc', i: i ? 1 : 0 } : m[1] === 'try' ? { k: 'try', i } : m[1] === 'challenge' ? { k: 'challenge', i }
+    : m[1] === 'sentence' ? { k: 'sentence' } : m[1] === 'missing' ? { k: 'missing' } : m[1] === 'done' ? { k: 'done' } : null;
+};
 type Phase =
   | { k: 'predict' } | { k: 'disc'; i: 0 | 1 } | { k: 'try'; i: number }
   | { k: 'challenge'; i: number } | { k: 'extra-offer' } | { k: 'extra' } | { k: 'mastery'; r: Round }
@@ -93,7 +101,7 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
     return st >= 4 ? { k: 'sentence' } : st === 3 ? ch : st === 2 ? (D.tryParts.length ? { k: 'try', i: 0 } : ch)
       : st === 1 && L0.discover.length >= 2 ? { k: 'disc', i: 0 } : { k: 'predict' };
   };
-  const [phase, setPhase] = useState<Phase>(() => startOf(resumeStage(recordOf(pid), BOOK, LESSON, 4)));
+  const [phase, setPhase] = useState<Phase>(() => devJump() ?? startOf(resumeStage(recordOf(pid), BOOK, LESSON, 4)));
   const [fig, setFig] = useState<Fig>(D.scene);
   const [lines, setLines] = useState<Line[]>([]);
   const [cards, setCards] = useState<CardView[]>([]);
