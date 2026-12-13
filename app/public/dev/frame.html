@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ar"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>معاينة بعرض جوال</title>
+<style>html,body{margin:0;background:#333}iframe{display:block;margin:0 auto;border:0;background:#fff}</style></head>
+<body><iframe id="f" title="معاينة"></iframe>
+<script>
+// Dev check only: shows the app inside a phone-sized frame (?w=360&h=780&q=<app query>), so a desktop browser can see
+// the real phone layout (media queries inside the frame use its own width).
+const p = new URLSearchParams(location.search), f = document.getElementById('f');
+f.width = +(p.get('w') || 360); f.height = +(p.get('h') || 780);
+f.src = '../?' + (p.get('q') || '');
+</script></body></html>
