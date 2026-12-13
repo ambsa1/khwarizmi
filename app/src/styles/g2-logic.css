@@ -24,3 +24,8 @@
 }
 /* «٦ من ١١», «٨ من ١١»: a count in words, a little smaller than a lone big number so it stays on one line */
 .ge-screen .cl-done .cl-done-mark.ge-count { font-size: clamp(56px, 16vw, 88px); white-space: nowrap; }
+/* the lesson's end mark sits on a gold medal, so a × or ÷ reads as the lesson's sign, never as «wrong» */
+.cl-done-mark.gl-medal { width: 148px; height: 148px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+  font-size: 60px; color: #6B4300; background: radial-gradient(circle at 35% 30%, #FFF1B8, #FFCB45 60%, #F2A516);
+  box-shadow: 0 0 0 7px #FFF4CF, 0 0 0 10px #F2C14E, 0 8px 20px rgba(120, 80, 0, .22); }
+.cl-done-mark.gl-medal svg { width: 64px; height: 64px; }

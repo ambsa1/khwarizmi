@@ -66,7 +66,7 @@ export type Fig = (
   | { k: 'pic'; img: Img; n: number }
   | { k: 'mark'; text: string }
   // sharing out (deal: one to each holder a round) or taking out equal groups (take: `per` at a time)
-  | { k: 'share'; total: number; groups: number; moved: number; mode: 'deal' | 'take'; per?: number; item: Img; holder?: Img; label?: string; tap?: boolean }
+  | { k: 'share'; total: number; groups: number; moved: number; mode: 'deal' | 'take'; per?: number; item: Img; holder?: Img; label?: string; tap?: boolean; askTotal?: boolean }
   | { k: 'grid'; rows: number; cols: number; cells?: [number, number][]; tap?: [number, number] }
   | { k: 'measure'; units: number; done: number; tap?: boolean }
   | { k: 'split'; whole: string; part: string; n: number; shown: boolean; tap?: boolean }
@@ -271,7 +271,7 @@ function Groups({ f, tap, h }: { f: Extract<Fig, { k: 'groups' }>; tap: (t: stri
   // what stands above the picture (cookies on a flat tray, pencils in a box) counts in its height (× the picture's width)
   const ext = f.inner === 'cookies' ? 0.38 : f.inner === 'pencils' ? 0.27 / r : 0;
   const iw = Math.min(cw * 0.86, (ch - lab) * 0.9 / (1 / r + ext)), ih = iw / r, up = ext * iw;
-  const order = f.on;     // opening order (running totals follow it)
+  const order = [...f.on].sort((a, b) => a - b);     // running totals follow the holders' places (right to left), whatever was opened first
   return (
     <g>
       {Array.from({ length: f.n }, (_, i) => {
@@ -601,8 +601,9 @@ function Place({ f }: { f: Extract<Fig, { k: 'place' }> }) {
 // ------------------------------------------------------------------ sharing out equally (÷): a pile above, the holders below
 // More than 30 things are too many to draw one by one: the pile is then one big thing with its number.
 function Share({ f, tap, h }: { f: Extract<Fig, { k: 'share' }>; tap: (t: string) => void; h: number }) {
-  const mv = f.hint || f.answer ? f.total : Math.min(f.moved, f.total), left = f.total - mv;
   const per = f.per ?? 1, G = f.mode === 'deal' ? f.groups : Math.ceil(f.total / per);
+  // the hint starts the sharing (one to each holder, or the first group) and leaves the rest to her: it never shows the answer
+  const mv = f.answer ? f.total : Math.min(f.total, Math.max(Math.min(f.moved, f.total), f.hint ? (f.mode === 'deal' ? G : per) : 0)), left = f.total - mv;
   const counts = Array.from({ length: G }, (_, i) => f.mode === 'deal' ? Math.floor(mv / G) + (i < mv % G ? 1 : 0) : Math.max(0, Math.min(per, mv - i * per)));
   const r = RATIO[f.item], many = f.total > 30;
   const pTop = 24, pH = h * 0.34, pW = f.mode === 'take' ? 560 : 700, pX = 50;
@@ -874,7 +875,7 @@ function Tags({ f, h }: { f: Extract<Fig, { k: 'tags' }>; h: number }) {
   const tagR = f.unit ? 50 : Math.max(40, Math.min(50, iw * 0.24));
   const tagText = f.per === '؟' && f.answer && Number.isFinite(found) ? AR(found) : f.per;
   // with the hint (or the answer) each holder shows its things, small, in a neat block on it
-  const dots = (f.hint || f.answer) && Number.isFinite(found) && found <= 12 ? found : 0;
+  const dots = f.item && (f.hint || f.answer) && Number.isFinite(found) && found <= 12 ? found : 0;
   const it = f.item ?? 'dot', ir = RATIO[it];
   return <g>
     {f.total && <g>
@@ -957,22 +958,31 @@ export function cardPic(text: string): ReactNode {
 // ------------------------------------------------------------------ what a picture shows, for screen readers
 /** the spoken description of a figure: what is drawn, never the answer; null: the screen's own label */
 export function describe(f: Fig): string | null {
+  const hum = (img?: Img | null) => img === 'pupil';
+  const many = (img: Img, n: number) => `${nm(img, n > 1)}، ${hum(img) ? 'عددهم' : 'عددها'} ${AR(n)}`;
   switch (f.k) {
-    case 'groups': return `${nm(f.img, f.n > 1)}، عددها ${AR(f.n)}` + (f.inner ? `، في كلٍّ منها ${AR(f.per)}` : '') + (f.eq ? `. ${f.eq}` : '');
-    case 'pic': return f.n === 1 ? nm(f.img) : `${nm(f.img, true)}، عددها ${AR(f.n)}`;
+    case 'groups': return many(f.img, f.n) + (f.inner ? `، في كلٍّ منها ${AR(f.per)}` : '') + (f.eq ? `. ${f.eq}` : '');
+    case 'pic': return f.n === 1 ? nm(f.img) : many(f.img, f.n);
     case 'abacus': return `عدّاد خرز: ${AR(f.beads[0])} في المئات، و${AR(f.beads[1])} في العشرات، و${AR(f.beads[2])} في الآحاد`;
-    case 'column': return f.missing ? `جمع عمودي: ${AR(f.a)} + فراغ = ${AR(f.a + f.b)}` : `${f.op === '+' ? 'جمع' : 'طرح'} عمودي: ${AR(f.a)} ${f.op} ${AR(f.b)}`;
+    case 'column': return f.missing ? `جمع عمودي: ${AR(f.a)} + عدد ناقص = ${AR(f.a + f.b)}` : `${f.op === '+' ? 'جمع' : 'طرح'} عمودي: ${AR(f.a)} ${f.op} ${AR(f.b)}`;
     case 'line': return `خطّ الأعداد، وقفزات كلّ قفزة ${AR(f.step)}`;
     case 'board': return `لوحة الأعداد من ١ إلى ${AR(f.max)}`;
     case 'table': return `جدول ${AR(f.n)}`;
     case 'compare': return `العددان ${f.a} و${f.b}، وبينهما مربّع`;
-    case 'array': return f.second ? 'صفوف نقاط بترتيبين' : (f.rows === 1 ? 'صفّ واحد' : f.rows === 2 ? 'صفّان' : `${AR(f.rows)} ${f.rows <= 10 ? 'صفوف' : 'صفًّا'}`) + (f.cover === 'rows' ? '' : `، في كلّ صفّ ${f.cover === 'ask' ? 'عدد لا نعرفه' : AR(f.cols)}`);
-    case 'seq': return 'بطاقات: ' + f.items.map((x, i) => (i === f.blank ? 'فراغ' : x)).join('، ');
-    case 'eq': return f.text.replace('□', 'فراغ');
+    case 'array': {
+      if (f.second) return 'صفوف نقاط بترتيبين';
+      const open = !!(f.answer || f.hint), rows = f.rows === 1 ? 'صفّ واحد' : f.rows === 2 ? 'صفّان' : `${AR(f.rows)} ${f.rows <= 10 ? 'صفوف' : 'صفًّا'}`;
+      if (f.cover === 'rows' && !open) return `صفوف نقاط، في كلّ صفّ ${AR(f.cols)}` + (f.label ? `، و${f.label}` : '');
+      return rows + `، في كلّ صفّ ${f.cover === 'ask' && !open ? 'عدد لا نعرفه' : AR(f.cols)}`;
+    }
+    case 'seq': return 'بطاقات: ' + f.items.map((x, i) => (i === f.blank ? 'مربّع فارغ' : x)).join('، ');
+    case 'eq': return f.text.replace(/□|_{2,}/, 'مربّع فارغ');
     case 'order': return 'درجات نرتّب عليها الأعداد من الأصغر إلى الأكبر';
     case 'place': return 'منازل العدد: مئات، عشرات، آحاد' + (f.number ? `، للعدد ${f.number}` : '');
-    case 'mark': return null;
-    case 'share': return `${AR(f.total)} ${nm(f.item, true)} نوزّعها على ${AR(f.groups)}`;
+    case 'mark': return f.text ? `علامة الدرس: ${f.text}` : null;
+    case 'share': return f.askTotal
+      ? `${nm(f.item, true)} موزّعة بالتساوي على ${AR(f.groups)}، في كلٍّ منها ${AR(f.total / f.groups)}`
+      : `${nm(f.item, true)}، عددها ${AR(f.total)}، نوزّعها بالتساوي على ${AR(f.groups)}`;
     case 'grid': return 'جدول الضرب الكبير';
     case 'measure': return 'قطعة قماش وعصا قياس';
     case 'split': return `شريط طوله ١ ${f.whole}`;
@@ -981,7 +991,12 @@ export function describe(f: Fig): string | null {
     case 'strip': return 'بطاقات: ' + f.items.filter(Boolean).join('، ');
     case 'shapes': return f.items.map(k => SHAPE_LOOK[k]).join('، ');
     case 'poly': return `شكل له ${AR(f.sides)} أضلاع`;
-    case 'tags': return `${f.holder ? nm(f.holder, f.n > 1) : 'مجموعات'}، عددها ${AR(f.n)}، ومع كلٍّ منها ${f.per === '؟' ? 'عدد لا نعرفه' : f.per}${f.unit ? ' ' + f.unit : ''}` + (f.total ? `. الكلّ ${f.total}` : '');
+    case 'tags': {
+      const each = f.per === '؟' ? 'عدد لا نعرفه' : f.per + (f.unit ? ' ' + f.unit : '');
+      const who = !f.holder ? `مجموعات، عددها ${AR(f.n)}` : many(f.holder, f.n);
+      const rel = hum(f.holder) ? `، مع كلٍّ منهم ${each}` : f.money ? `، سعر كلٍّ منها ${each}` : `، مع كلٍّ منها ${each}`;
+      return who + rel + (f.total ? `. الكلّ ${f.total}` : '');
+    }
     case 'roads': return 'طريقان إلى بيت الجدّة: طريق على اليمين وطريق على اليسار يلتفّ حول شجرة، والجدّة تنتظر عند الباب';
   }
 }
@@ -1062,7 +1077,7 @@ export function figFor(q: string, fallback: Fig, answer?: string, noun?: RegExp)
   m = c.match(/(\d+|□)\s*÷\s*(\d+)\s*=\s*(\d+|□)?/);
   if (m) {
     const b = +m[2], a = m[1] === '□' ? b * +(m[3] ?? NaN) : +m[1];
-    if (a && b && a / b <= 12 && Number.isInteger(a / b)) return { k: 'share', total: a, groups: b, moved: m[1] === '□' ? a : 0, mode: 'deal', item: 'dot' };
+    if (a && b && a / b <= 12 && Number.isInteger(a / b)) return { k: 'share', total: a, groups: b, moved: m[1] === '□' ? a : 0, mode: 'deal', item: 'dot', askTotal: m[1] === '□' || undefined };
   }
   m = t.match(/^(\d{2,})\s*([+−-])\s*(\d{2,})\s*=\s*□/);
   if (m) return { k: 'column', a: +m[1], b: +m[3], op: m[2] === '+' ? '+' : '−', shown: 0 };

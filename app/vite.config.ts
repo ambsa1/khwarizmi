@@ -47,6 +47,8 @@ export default defineConfig({
         ],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
+        // the developer pages (dev/frame.html: the app at a phone's width) are their own pages, never the app
+        navigateFallbackDenylist: [/\/dev\//],
         cleanupOutdatedCaches: true,
       },
     }),

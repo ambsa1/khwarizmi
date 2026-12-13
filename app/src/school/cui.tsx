@@ -34,7 +34,7 @@ export function Cards({ book, cards, gender, selected, onSelect, onAnswer, numer
   return (
     <div className={'cards n' + cards.length + (numeric ? ' numeric' : '')} role="group">
       {cards.map(c => (
-        <button key={c.key} className={'ccard' + (selected === c.key ? ' sel' : '') + (c.state ? ' ' + c.state : '')}
+        <button key={c.key} className={'ccard' + (selected === c.key ? ' sel' : '') + (c.state ? ' ' + c.state : '') + fit(c.text)}
           disabled={c.state === 'faded' || c.state === 'off' || c.state === 'right'}
           onClick={() => {
             Voice.stop();
@@ -49,6 +49,8 @@ export function Cards({ book, cards, gender, selected, onSelect, onAnswer, numer
   );
 }
 
+/** a short equation or an amount («٨ × ٢ = ١٦», «٨ جنيهات») stays on one line; one long word steps down instead of breaking */
+const fit = (t: string) => (t.length <= 14 && /[×÷=+−]|^[٠-٩]+ \S+$/.test(t) ? ' one-line' : /^\S{9,}$/.test(t) ? ' long-word' : '');
 /** a card's face: a drawn sign (named for screen readers), a small picture, or the words with readable numbers */
 function cardFace(text: string, gender: 'm' | 'f') {
   const pic = cardPic(text);
