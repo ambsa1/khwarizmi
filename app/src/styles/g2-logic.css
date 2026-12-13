@@ -20,7 +20,7 @@
 .ge-screen .cl-panel .ge-qchip {
   align-self: center; margin: 0; padding: 4px 16px; border-radius: 999px;
   background: #FFF6E2; border: 1px solid #EBCB8B; color: #8A5A08;
-  font-family: Alexandria, Cairo, system-ui, sans-serif; font-size: 18px; font-weight: 700; line-height: 1.5; white-space: nowrap;
+  font-family: 'Khw Digits', Alexandria, Cairo, system-ui, sans-serif; font-size: 18px; font-weight: 700; line-height: 1.5; white-space: nowrap;
 }
 /* «٦ من ١١», «٨ من ١١»: a count in words, a little smaller than a lone big number so it stays on one line */
 .ge-screen .cl-done .cl-done-mark.ge-count { font-size: clamp(56px, 16vw, 88px); white-space: nowrap; }

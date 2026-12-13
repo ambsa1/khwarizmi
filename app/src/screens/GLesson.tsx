@@ -2,6 +2,7 @@
 // general figures (school/gfig.tsx). Text and voices: lessons.json (from the book file); what is seen and touched:
 // curriculum/g2-design.ts. Voice ids with no clip are shown as text only (nothing invented, nothing spliced).
 // Sounds only for earned moments: a right answer and the end of the lesson.
+import { Num, SignIcon } from '../school/digits';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useProfile, useApp } from '../state/store';
@@ -425,7 +426,7 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
         {!done && <GFig fig={fig} label={D.label} onTap={t => onTapRef.current(t)} />}
         {done && (
           <motion.div className="cl-done" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
-            <div className="cl-done-mark">{D.mark}</div>
+            <div className="cl-done-mark">{D.mark === '>' || D.mark === '<' || D.mark === '=' ? <SignIcon sign={D.mark} /> : <Num text={D.mark} />}</div>
             <p className="cl-done-line">{doneLine}</p>
             <p className="cl-done-learned">{g('{تعلّمتَ|تعلّمتِ}: ', gender) + L0.recall.sentence.chips.join(' ')}</p>
           </motion.div>

@@ -14,7 +14,7 @@ import { AR } from '../explainer/core';
 import { BOOK_ID, D01, GRADE, LESSONS, LESSON_NAMES } from '../school/curriculum/g2-math';
 import { loadLessons, type ExamQ, type GData } from '../school/curriculum/g2-data';
 import { Cards, Say, type CardView, type Line } from '../school/cui';
-import { GFig, figFor, type Fig } from '../school/gfig';
+import { GFig, examFig, type Fig } from '../school/gfig';
 import { Voice, loadVoiceIndex } from '../school/voice';
 import { Sfx } from '../school/sfx';
 import { g } from '../school/book';
@@ -37,7 +37,6 @@ const DEGREE: Record<Exclude<Title, 'none'>, string> = { bronze: 'برونزي',
 const REST_AFTER = 6;
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const lessonName = (id: string) => LESSON_NAMES[+id.slice(1) - 1] ?? id;
-const blank: Fig = { k: 'eq', text: '؟' };
 /** a picture with its answer filled in (the boxes of a column sum get every digit of the result) */
 const solvedFig = (f: Fig, answer?: string): Fig => (f.k === 'column' ? { ...f, shown: 9, answer } : { ...f, answer });
 
@@ -57,7 +56,14 @@ const norm = (t: string) => t.replace(/_{2,}/g, '□').replace(/[\u064B-\u0652\u
 export function examPool(d: GData): ExamQ[] {
   const challenge = new Map<string, Set<string>>([[D01.id, new Set(D01.challenge.map(q => norm(q.q.text)))]]);
   for (const l of d.lessons) challenge.set(l.id, new Set(l.challenge.map(q => norm(q.q.text))));
-  const all: ExamQ[] = [...d.exam, ...d.lessons.flatMap(l => l.bank.map(b => ({ qid: b.qid, lesson: l.id, form: 'مراجعة', q: b.q, cards: b.cards })))];
+  // the optional extra question is lesson practice too: never an exam question
+  for (const l of d.lessons) if (l.extra?.q?.text) challenge.get(l.id)!.add(norm(l.extra.q.text));
+  challenge.get(D01.id)!.add(norm(D01.extra.q.text));
+  // د01 is built by hand: its recall questions (recorded) join its exam bank, so its exam question can vary
+  const d01: ExamQ[] = [D01.recall.core, D01.recall.missing].map(r => ({ qid: r.qid, lesson: D01.id, form: 'مراجعة',
+    q: r.q, cards: r.cards.map(c => ({ text: c.text, id: c.id, right: !!c.right })) as ExamQ['cards'] }));
+  const all: ExamQ[] = [...d.exam, ...d01, ...d.lessons.flatMap(l => l.bank.map(b => ({ qid: b.qid, lesson: l.id, form: 'مراجعة', q: b.q, cards: b.cards, examSkip: b.examSkip })))]
+    .filter(q => !q.examSkip);
   const seen = new Set<string>();
   return all.filter(q => {
     const t = q.lesson + '|' + norm(q.q.text);
@@ -161,8 +167,8 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
     [phase.k === 'result']);
   const missedN = answers.current.filter(a => !a.right).length;
   // in the exam only the layouts of the book (columns, two numbers to compare, a sequence): no counting aids, no filler
-  const qf: Fig | null = q ? figFor(q.q.text, blank) : null;
-  const fig = qf && (qf.k === 'column' || qf.k === 'compare' || qf.k === 'seq') ? qf : null;
+  // the book's own layouts and a word problem's holders, never a cue before the answer (examFig)
+  const fig: Fig | null = q ? examFig(q.q.text) : null;
   const head = trip === 2 ? 'الامتحان الثاني' : 'الامتحان الأول';
   // the title line only when a title was really earned; otherwise the pass line of this exam
   const titled = phase.k === 'result' && pass && trip === 2 && title !== 'none';

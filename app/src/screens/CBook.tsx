@@ -21,6 +21,10 @@ const Lock = () => (
   </span>
 );
 
+/** the book in two trips: trip 2 starts with the second explainer */
+const CUT = PATH.findIndex(s => s.id === 'شرح2');
+const TRIPS = [PATH.slice(0, CUT), PATH.slice(CUT)];
+
 export function CBook() {
   const p = useProfile();
   useMastery(s => (p ? s.records[p.id] : undefined));            // re-render when the log changes
@@ -85,40 +89,45 @@ export function CBook() {
           <img className="book-cover-big" src={bookUrl(BOOK_ID, 'cover.webp')} alt={`غلاف كتاب ${TITLE}`} draggable={false} />
           <div><h2>{TITLE}</h2><p>الصف الثاني</p></div>
         </div>
-        {PATH.map((s, i) => {
-          if (s.kind === 'exam') {
-            const e = examState(s.trip ?? 1);
-            // locked until the trip is finished and the waiting days have passed (a sitting today is not a lock: it reopens tomorrow)
-            const locked = !dev && s.built && (!e.tripDone || !e.open);
+        {TRIPS.map((stages, t) => (
+          <section key={t} className="cb-trip" aria-labelledby={'cb-trip-' + t}>
+            <h2 className="cb-trip-head" id={'cb-trip-' + t}>{t === 0 ? 'الرحلة الأولى' : 'الرحلة الثانية'}</h2>
+            {stages.map(s => { const i = PATH.indexOf(s);
+            if (s.kind === 'exam') {
+              const e = examState(s.trip ?? 1);
+              // locked until the trip is finished and the waiting days have passed (a sitting today is not a lock: it reopens tomorrow)
+              const locked = !dev && s.built && (!e.tripDone || !e.open);
+              return (
+                <button key={s.id} className={'cb-stage exam' + (e.best != null ? ' done' : e.open && s.built ? ' next' : '') + (s.built ? '' : ' soon') + (locked ? ' locked' : '')}
+                  aria-label={locked ? `${s.name}، مقفول` : undefined} onClick={() => open(i)}>
+                  <span className="cb-num" aria-hidden>★</span>
+                  <span className="cb-name">{s.name}</span>
+                  {e.best != null && <span className="cb-level l2">{AR(Math.round(e.best * 100))}٪</span>}
+                  {locked && <Lock />}
+                </button>
+              );
+            }
+            const li = s.kind === 'lesson' ? LESSONS.findIndex(l => l.id === s.lesson) : -1;
+            const state = li >= 0 ? states[li] : null;
+            // explainer 2 is next once the first trip is done (it comes before lesson 12, which does not wait for it)
+            const done = s.kind === 'explain' ? !!prog[s.id]?.done : !!state && state.level > 0;
+            const next = !done && (s.kind === 'explain' ? (s.id === 'شرح1' || trip1Done) : li === 0 ? explained : (states[li - 1]?.level ?? 0) > 0);
+            // a stage that cannot be opened yet: dimmed, with a lock, and read as «مقفول» (the tap still says why)
+            const locked = !dev && s.built && !done && !next;
+            const cls = 'cb-stage' + (done ? ' done' : next && s.built ? ' next' : '') + (s.built ? '' : ' soon') + (s.kind === 'explain' ? ' explain' : '') + (locked ? ' locked' : '');
             return (
-              <button key={s.id} className={'cb-stage exam' + (e.best != null ? ' done' : e.open && s.built ? ' next' : '') + (s.built ? '' : ' soon') + (locked ? ' locked' : '')}
-                aria-label={locked ? `${s.name}، مقفول` : undefined} onClick={() => open(i)}>
-                <span className="cb-num" aria-hidden>★</span>
+              <button key={s.id} className={cls} aria-label={locked ? `${s.name}، مقفول` : undefined} onClick={() => open(i)}>
+                <span className="cb-num" aria-hidden>{s.kind === 'explain' ? '▶' : AR(li + 1)}</span>
                 <span className="cb-name">{s.name}</span>
-                {e.best != null && <span className="cb-level l2">{AR(Math.round(e.best * 100))}٪</span>}
+                {state && state.level > 0 && <span className={'cb-level l' + state.level}>{LEVEL_NAMES[state.level]}</span>}
+                {state?.review && <span className="cb-review">راجعني</span>}
+                {s.kind === 'explain' && done && <span className="cb-level l1">{g('{شاهدتَه|شاهدتِه}', p.gender)}</span>}
                 {locked && <Lock />}
               </button>
             );
-          }
-          const li = s.kind === 'lesson' ? LESSONS.findIndex(l => l.id === s.lesson) : -1;
-          const state = li >= 0 ? states[li] : null;
-          // explainer 2 is next once the first trip is done (it comes before lesson 12, which does not wait for it)
-          const done = s.kind === 'explain' ? !!prog[s.id]?.done : !!state && state.level > 0;
-          const next = !done && (s.kind === 'explain' ? (s.id === 'شرح1' || trip1Done) : li === 0 ? explained : (states[li - 1]?.level ?? 0) > 0);
-          // a stage that cannot be opened yet: dimmed, with a lock, and read as «مقفول» (the tap still says why)
-          const locked = !dev && s.built && !done && !next;
-          const cls = 'cb-stage' + (done ? ' done' : next && s.built ? ' next' : '') + (s.built ? '' : ' soon') + (s.kind === 'explain' ? ' explain' : '') + (locked ? ' locked' : '');
-          return (
-            <button key={s.id} className={cls} aria-label={locked ? `${s.name}، مقفول` : undefined} onClick={() => open(i)}>
-              <span className="cb-num" aria-hidden>{s.kind === 'explain' ? '▶' : AR(li + 1)}</span>
-              <span className="cb-name">{s.name}</span>
-              {state && state.level > 0 && <span className={'cb-level l' + state.level}>{LEVEL_NAMES[state.level]}</span>}
-              {state?.review && <span className="cb-review">راجعني</span>}
-              {s.kind === 'explain' && done && <span className="cb-level l1">{g('{شاهدتَه|شاهدتِه}', p.gender)}</span>}
-              {locked && <Lock />}
-            </button>
-          );
-        })}
+            })}
+          </section>
+        ))}
       </main>
     </div>
   );

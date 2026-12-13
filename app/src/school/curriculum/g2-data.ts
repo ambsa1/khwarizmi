@@ -12,10 +12,10 @@ export type GL = {
   challenge: GQ[];
   recall: { sentence: { chips: string[]; line: GLine }; missing: { qid: string; q: GLine; cards: GCard[] } };
   extra: { qid: string; q: GLine; cards: GCard[]; explain: GLine | null } | null;
-  bank: { qid: string; q: GLine; cards: GCard[] }[];
+  bank: { qid: string; q: GLine; cards: GCard[]; examSkip?: boolean }[];
   family: GLine | null;
 };
-export type ExamQ = { qid: string; lesson: string; form: string; q: GLine; cards: GCard[] };
+export type ExamQ = { qid: string; lesson: string; form: string; q: GLine; cards: GCard[]; examSkip?: boolean };
 export type GData = { book: string; lessons: GL[]; exam: ExamQ[] };
 
 let cache: Promise<GData> | null = null;
