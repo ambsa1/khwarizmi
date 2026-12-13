@@ -66,7 +66,7 @@ export type Fig = (
   | { k: 'pic'; img: Img; n: number }
   | { k: 'mark'; text: string }
   // sharing out (deal: one to each holder a round) or taking out equal groups (take: `per` at a time)
-  | { k: 'share'; total: number; groups: number; moved: number; mode: 'deal' | 'take'; per?: number; item: Img; holder?: Img; label?: string; tap?: boolean; askTotal?: boolean }
+  | { k: 'share'; total: number; groups: number; moved: number; mode: 'deal' | 'take'; per?: number; item: Img; holder?: Img; label?: string; tap?: boolean; askTotal?: boolean; quiet?: boolean }
   | { k: 'grid'; rows: number; cols: number; cells?: [number, number][]; tap?: [number, number] }
   | { k: 'measure'; units: number; done: number; tap?: boolean }
   | { k: 'split'; whole: string; part: string; n: number; shown: boolean; tap?: boolean }
@@ -644,7 +644,7 @@ function Share({ f, tap, h }: { f: Extract<Fig, { k: 'share' }>; tap: (t: string
           {/* on a holder the things sit in rows on top of it (filled from the bottom); without one they fill the middle of the place */}
           {Array.from({ length: n }, (_, j) => item(cx + ((gc - 1) / 2 - (j % gc)) * is,
             f.holder ? y2 - holdH * 0.55 - is * 0.35 - Math.floor(j / gc) * is * 0.82 : (y1 + y2) / 2 - 22 - ((gr - 1) * is) / 2 + Math.floor(j / gc) * is, is, 'h' + i + '-' + j))}
-          {n > 0 && <T x={cx} y={y2 + 20} s={36} c={FC.tenText}>{AR(n)}</T>}
+          {n > 0 && !(f.quiet && !f.answer && !f.label) && <T x={cx} y={y2 + 20} s={36} c={FC.tenText}>{AR(n)}</T>}
         </g>;
       })}
     </g>
@@ -732,11 +732,11 @@ function Scale({ f, tap }: { f: Extract<Fig, { k: 'scale' }>; tap: (t: string) =
     const pan = (side: 1 | -1, label: string | null, i: number) => {
       const [x, y] = end(side), py = y + 150;
       const canTap = f.tap && !label;
-      return <Tap key={i} on={canTap} name="الكفّة الفارغة" act={() => tap('pan')} ring={[x - 120, py - 84, 240, 130, 18]} animate={{ x: 0 }}>
+      return <Tap key={i} on={canTap} name="الكفّة الفارغة" act={() => tap('pan')} ring={[x - 150, py - 110, 300, 190, 22]} animate={{ x: 0 }}>
         <line x1={x} y1={y} x2={x - 90} y2={py} stroke={FC.soft} strokeWidth={3} /><line x1={x} y1={y} x2={x + 90} y2={py} stroke={FC.soft} strokeWidth={3} />
         <path d={`M${x - 110} ${py} Q${x} ${py + 50} ${x + 110} ${py}Z`} fill="#C9A56A" stroke="#8C6A3A" strokeWidth={3} />
-        {label && <motion.g {...pop}><rect x={x - 100} y={py - 74} width={200} height={70} rx={12} fill="#6C6F78" /><T x={x} y={py - 39} s={label.length > 8 ? 32 : 36} c="#fff">{label}</T></motion.g>}
-        <Glow x={x - 120} y={py - 84} w={240} h={130} on={canTap} />
+        {label && <motion.g {...pop}><rect x={x - (label.length > 10 ? 125 : 100)} y={py - 74} width={label.length > 10 ? 250 : 200} height={70} rx={12} fill="#6C6F78" /><T x={x} y={py - 39} s={label.length > 10 ? 30 : label.length > 8 ? 32 : 36} c="#fff">{label}</T></motion.g>}
+        <Glow x={x - 150} y={py - 110} w={300} h={190} on={canTap} />
       </Tap>;
     };
     const [lx, ly] = end(-1), [rx, ry] = end(1);
@@ -872,7 +872,7 @@ function Tags({ f, h }: { f: Extract<Fig, { k: 'tags' }>; h: number }) {
   const cw = 760 / cols, ch = (bottom - top) / rows;
   const hold = f.holder ?? null, r = hold ? RATIO[hold] : 1.9;
   const iw = Math.min(cw * 0.72, (ch - lab - 20) * 0.84 * r), ih = iw / r;
-  const tagR = f.unit ? 50 : Math.max(40, Math.min(50, iw * 0.24));
+  const tagR = f.unit ? (f.unit.length > 4 ? 60 : 50) : Math.max(40, Math.min(50, iw * 0.24));
   const tagText = f.per === '؟' && f.answer && Number.isFinite(found) ? AR(found) : f.per;
   // with the hint (or the answer) each holder shows its things, small, in a neat block on it
   const dots = f.item && (f.hint || f.answer) && Number.isFinite(found) && found <= 12 ? found : 0;
@@ -900,7 +900,7 @@ function Tags({ f, h }: { f: Extract<Fig, { k: 'tags' }>; h: number }) {
         {/* the tag: how many this one has (a coin for money) */}
         <circle cx={tx} cy={ty} r={tagR} fill={f.money ? '#F2C94C' : '#fff'} stroke={f.money ? '#B9902A' : FC.hun} strokeWidth={4} />
         <T x={tx} y={ty - (f.unit ? tagR * 0.25 : 0)} s={tagR * (tagText.length > 1 || f.unit ? 0.8 : 1)} c={FC.hunText}>{tagText}</T>
-        {f.unit && <T x={tx} y={ty + tagR * 0.52} s={26} c={FC.hunText} w={700}>{f.unit}</T>}
+        {f.unit && <T x={tx} y={ty + tagR * 0.5} s={f.unit.length > 4 ? 23 : 26} c={FC.hunText} w={700}>{f.unit}</T>}
         {lab > 0 && <motion.g {...pop}><T x={cx} y={y + ih + 34} s={40} c={FC.tenText}>{AR((i + 1) * perN)}</T></motion.g>}
       </motion.g>;
     })}

@@ -7,7 +7,7 @@ export type GQ = { qid: string; form: string; q: GLine; cards: GCard[]; hint: GL
 export type GL = {
   id: string; name: string; role: string; scene: string;
   predict: { q: GLine; cards: GCard[]; solution: GLine };
-  discover: { instr: string | null; act: string; result: string; card: GLine }[];
+  discover: { instr: string | null; act: string; result: string; card: GLine; more?: GLine }[];
   try: { title: string; instr: string | null; desc: string; result: GLine | null };
   challenge: GQ[];
   recall: { sentence: { chips: string[]; line: GLine }; missing: { qid: string; q: GLine; cards: GCard[] } };

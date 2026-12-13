@@ -189,7 +189,7 @@ export const DESIGN: Record<string, Design> = {
     label: 'علب الكرات', mark: '×٣', praise: PRAISE.table,
     scene: { k: 'groups', img: 'box', n: 5, per: 3, on: [], inner: 'balls', totals: false },
     disc: [
-      { k: 'count', img: 'box', n: 5, per: 3, inner: 'balls', after: [{ fig: { k: 'board', max: 30, lit: [3, 6, 9, 12, 15] } }] },
+      { k: 'count', img: 'box', n: 5, per: 3, inner: 'balls', after: [5, 6, 7, 8, 9, 10].map((k, i, a) => ({ fig: { k: 'board', max: 30, lit: Array.from({ length: k }, (_, j) => 3 * (j + 1)) } as Fig, auto: i < a.length - 1 ? (i ? 650 : 1200) : undefined })) },
       { k: 'taps', frames: line('frog', 3, 3, 12, '٣ × ٣ = ٩') },
     ],
     tryParts: [{ k: 'table', n: 3, blanks: [3, 5, 6, 8] }],
@@ -241,8 +241,8 @@ export const DESIGN: Record<string, Design> = {
       { k: 'choose', fig: { k: 'array', rows: 5, cols: 6, img: 'tree' }, q: 'كم مرّة؟ (كم صفًّا؟)',
         cards: [{ text: '٥', right: true }, { text: '٦' }, { text: '٣٠' }], then: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ صفوف' } },
       { k: 'choose', fig: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ صفوف' }, q: 'كم في كلّ مرّة؟ (كم شجرة في الصفّ؟)',
-        cards: [{ text: '٦', right: true }, { text: '٥' }, { text: '١١' }], then: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ صفوف، في كلّ صفّ ٦' } },
-      { k: 'choose', fig: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ صفوف، في كلّ صفّ ٦' }, q: '٥ × ٦ =',
+        cards: [{ text: '٦', right: true }, { text: '٥' }, { text: '١١' }], then: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ صفوف، في كلّ صفّ ٦ أشجار' } },
+      { k: 'choose', fig: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ صفوف، في كلّ صفّ ٦ أشجار' }, q: '٥ × ٦ =',
         cards: [{ text: '٣٠', right: true }, { text: '١١' }, { text: '٢٥' }], then: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ × ٦ = ٣٠' } }],
   },
   'د14': {
@@ -256,7 +256,7 @@ export const DESIGN: Record<string, Design> = {
     ],
     tryParts: [
       { k: 'taps', frames: shareTaps({ total: 6, groups: 3, mode: 'deal', item: 'orange', holder: 'plate' }, 3) },
-      { k: 'choose', fig: { k: 'share', total: 6, groups: 3, moved: 6, mode: 'deal', item: 'orange', holder: 'plate' }, q: '٦ ÷ ٣ =',
+      { k: 'choose', fig: { k: 'share', total: 6, groups: 3, moved: 6, mode: 'deal', item: 'orange', holder: 'plate', quiet: true }, q: '٦ ÷ ٣ =',
         cards: [{ text: '٢', right: true }, { text: '٣' }, { text: '٩' }], then: { k: 'share', total: 6, groups: 3, moved: 6, mode: 'deal', item: 'orange', holder: 'plate', label: '٦ ÷ ٣ = ٢' } }],
   },
   'د15': {
@@ -265,7 +265,7 @@ export const DESIGN: Record<string, Design> = {
     disc: [{ k: 'taps', frames: flip(2, 5) }, { k: 'taps', frames: flip(3, 4) }],
     tryParts: [
       { k: 'taps', frames: shareTaps({ total: 9, groups: 3, mode: 'deal', item: 'apple', holder: 'plate' }, 3) },
-      { k: 'choose', fig: { k: 'share', total: 9, groups: 3, moved: 9, mode: 'deal', item: 'apple', holder: 'plate' }, q: '٩ ÷ ٣ =',
+      { k: 'choose', fig: { k: 'share', total: 9, groups: 3, moved: 9, mode: 'deal', item: 'apple', holder: 'plate', quiet: true }, q: '٩ ÷ ٣ =',
         cards: [{ text: '٣', right: true }, { text: '٦' }, { text: '١٢' }], then: { k: 'share', total: 9, groups: 3, moved: 9, mode: 'deal', item: 'apple', holder: 'plate', label: '٩ ÷ ٣ = ٣' } }],
   },
   'د16': {
@@ -274,7 +274,7 @@ export const DESIGN: Record<string, Design> = {
     disc: [{ k: 'taps', frames: flip(4, 4) }, { k: 'taps', frames: [...then(flip(5, 5)), ...flip(6, 5)] }],
     tryParts: [
       { k: 'taps', frames: shareTaps({ total: 60, groups: 6, mode: 'deal', item: 'coin', holder: 'box' }, 12) },
-      { k: 'choose', fig: { k: 'share', total: 60, groups: 6, moved: 60, mode: 'deal', item: 'coin', holder: 'box' }, q: '٦٠ ÷ ٦ =',
+      { k: 'choose', fig: { k: 'share', total: 60, groups: 6, moved: 60, mode: 'deal', item: 'coin', holder: 'box', quiet: true }, q: '٦٠ ÷ ٦ =',
         cards: [{ text: '١٠', right: true }, { text: '٦' }, { text: '٥٤' }], then: { k: 'share', total: 60, groups: 6, moved: 60, mode: 'deal', item: 'coin', holder: 'box', label: '٦٠ ÷ ٦ = ١٠' } }],
   },
   'د17': {
@@ -311,7 +311,8 @@ export const DESIGN: Record<string, Design> = {
       { k: 'taps', frames: [{ fig: { k: 'scale', obj: 'ring', tap: true } }, { fig: { k: 'scale', obj: 'ring', on: true, reading: '٥ جرامات' } }] },
       { k: 'taps', frames: [
         { fig: { k: 'scale', obj: 'meat', tap: true } }, { fig: { k: 'scale', obj: 'meat', on: true, reading: '١ كيلوجرام' }, auto: 2200 },
-        { fig: { k: 'scale', pans: ['١٠٠٠ جرام', null], tap: true } }, { fig: { k: 'scale', pans: ['١٠٠٠ جرام', '١ كيلوجرام'] } }] },
+        { fig: { k: 'scale', pans: ['١٠٠٠ جرام', null], tap: true } }, { fig: { k: 'scale', pans: ['١٠٠٠ جرام', '١ كيلوجرام'] }, auto: 2200 },
+        { fig: { k: 'scale', pans: ['١٠٠٠ كيلوجرام', null], tap: true } }, { fig: { k: 'scale', pans: ['١٠٠٠ كيلوجرام', '١ طن'] } }] },
     ],
     tryParts: [{ k: 'sort', bins: ['٥٠٠ جرام', '٢٥٠ جرامًا', '١٠٠٠ كيلوجرام'], items: [
       { fig: { k: 'eq', text: 'نصف كيلوجرام' }, want: '٥٠٠ جرام' },

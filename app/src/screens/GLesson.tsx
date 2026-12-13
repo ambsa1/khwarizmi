@@ -53,6 +53,12 @@ const filled = (q: Line | string, answer: string): Line => {
   const out = /□|_{2,}/.test(t) ? t.replace(/□|_{2,}/, answer) : /=\s*$/.test(t) ? t.trimEnd() + ' ' + answer : t;
   return out === t && typeof q !== 'string' ? q : L(null, out.replace(/[:：]\s*$/, ''));
 };
+/** the filled question and its explanation; just the explanation when it already says the filled question */
+const strip = (t: string) => t.replace(/[.\s:،]/g, '');
+const solvedLines = (q: { q: Line; explain: Line }, answer: string): Line[] => {
+  const f = filled(q.q, answer);
+  return f === q.q || strip(q.explain.text).includes(strip(f.text)) ? [q.explain] : [f, q.explain];
+};
 const STAGE_PH = ['ث-مرحلة-توقع', 'ث-مرحلة-اكتشف', 'ث-مرحلة-جرب', 'ث-مرحلة-تحد', 'ث-مرحلة-تذكر'];
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -250,7 +256,7 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
           const done = async () => {
             if (!live()) return;
             await wait(600); if (!live()) return;
-            show([d.card]); await speak(d.card.id); if (!live()) return;
+            show(d.more ? [d.card, d.more] : [d.card]); await speak(d.card.id); if (!live()) return;
             next('التالي', phase.i === 0 ? { k: 'disc', i: 1 } : { k: 'try', i: 0 });
           };
           runPart(st, done, live, instr ? [instr] : []);
@@ -304,7 +310,8 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
         }
         case 'missing': {
           const m = L0.recall.missing;
-          setFig(D.ask?.(m.q.text) ?? figFor(m.q.text, { k: 'eq', text: m.q.text.replace(/_{2,}/, '□') }) ?? { k: 'mark', text: D.mark });
+          // its own picture, else the lesson's mark (never a copy of the sentence, never a mark that is one of the answers)
+          setFig(D.ask?.(m.q.text) ?? figFor(m.q.text, D.scene, undefined, D.noun) ?? (m.cards.some(c => c.text.includes(D.mark)) ? D.scene : { k: 'mark', text: D.mark }));
           show([PH.missing, m.q], asCards(m.cards, 'k'));
           await say([PH.missing.id, m.q.id]); break;
         }
@@ -359,6 +366,9 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
       const isRight = (t: string) => !!L0.predict.cards.find(y => y.text === t)?.right;
       setCards(cs => cs.map(x => ({ ...x, state: isRight(x.text) ? 'right' : x.key === key ? 'faded' : 'off' })));
       setLines([L(null, isRight(c.text) ? '{توقّعتَ|توقّعتِ} جيدًا!' : 'ليس هذا. نكتشف السبب الآن.'), L0.predict.solution]);
+      // a picture that asked with “؟” now shows the answer
+      const ans = (L0.predict.cards.find(y => y.right)?.text ?? '').split(' ')[0];
+      setFig(f => (f && f.k === 'tags' && f.per === '؟' && ans ? { ...f, per: ans } : f));
       await speak(L0.predict.solution.id);
       next('التالي', { k: 'disc', i: 0 }); return;
     }
@@ -374,14 +384,14 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
       if (card.right) {
         const outcome = wrongs.current === 0 ? 'unaided' : 'aided', r = roundAfter(phase.r, outcome);
         Sfx.play('correct'); setCards(cs => cs.map(x => ({ ...x, state: x.key === key ? 'right' : 'off' })));
-        setLines(outcome === 'unaided' ? [filled(q.q, card.text), q.explain] : [filled(q.q, card.text), q.explain, PH.later]);
+        setLines(outcome === 'unaided' ? solvedLines(q, card.text) : [...solvedLines(q, card.text), PH.later]);
         setFig(f => solvedFig(f, card.text)); await speak(q.explain.id); nextRound(r); return;
       }
       wrongs.current++;
       if (wrongs.current >= 2 || easy) {
         // the answer is shown as teaching, and the question comes back later in the round
         setCards(cs => cs.map(x => ({ ...x, state: pool.find(c => c.text === x.text)?.right ? 'right' : x.key === key ? 'faded' : 'off' })));
-        setFig(f => solvedFig(f, rightOf(pool))); setLines([PH.answer, filled(q.q, rightOf(pool)), q.explain, PH.later]);
+        setFig(f => solvedFig(f, rightOf(pool))); setLines([PH.answer, ...solvedLines(q, rightOf(pool)), PH.later]);
         await speak([PH.answer.id!, q.explain.id ?? '']); nextRound(roundAfter(phase.r, 'shown')); return;
       }
       // first miss: the reason for this card and the hint; the card fades and she chooses again
@@ -412,7 +422,7 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
       if (!unaided({ right: true, wrongsBefore: wrongs.current, easier: easier.current })) { firstTryAll.current = false; if (!needMastery.current.includes(phase.i)) needMastery.current.push(phase.i); }
       Sfx.play('correct'); setFig(f => solvedFig(f, card.text));
       setCards(cs => cs.map(x => ({ ...x, state: x.key === key ? 'right' : 'off' })));
-      setLines([filled(q.q, card.text), q.explain]); await speak(q.explain.id);
+      setLines(solvedLines(q, card.text)); await speak(q.explain.id);
       const nx: Phase = phase.i < last ? { k: 'challenge', i: phase.i + 1 } : firstTryAll.current && L0.extra ? { k: 'extra-offer' }
         : { k: 'mastery', r: roundStart(needMastery.current) };
       next('التالي', nx); return;
@@ -427,11 +437,11 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
     if (!easier.current) {
       easier.current = true;
       setCards(cs => cs.map(x => (x.key === key ? { ...x, state: 'faded' } : x.text === rightOf(q.cards) ? { ...x, state: 'glow' } : x))); setSel(null);
-      setLines([q.q, card.reply ?? PH.again, PH.hint]); await speak([card.reply?.id ?? PH.again.id!, PH.hint.id!]); return;
+      setLines([q.q, card.reply ?? PH.again, q.hint]); await speak([card.reply?.id ?? PH.again.id!, q.hint.id ?? '']); return;
     }
     setCards(cs => cs.map(x => ({ ...x, state: x.text === rightOf(q.cards) ? 'right' : x.key === key ? 'faded' : 'off' })));
     setFig(f => solvedFig(f, rightOf(q.cards)));
-    setLines([PH.answer, filled(q.q, rightOf(q.cards)), q.explain]); await speak([PH.answer.id!, q.explain.id ?? '']);
+    setLines([PH.answer, ...solvedLines(q, rightOf(q.cards))]); await speak([PH.answer.id!, q.explain.id ?? '']);
     next('التالي', phase.i < last ? { k: 'challenge', i: phase.i + 1 } : { k: 'mastery', r: roundStart(needMastery.current) });
   };
   const nextRound = (r: Round) => next('التالي', roundDone(r) ? { k: 'sentence' } : { k: 'mastery', r });
@@ -458,7 +468,7 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
         {!done && <GFig fig={fig} label={D.label} onTap={t => onTapRef.current(t)} />}
         {done && (
           <motion.div className="cl-done" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
-            <div className="cl-done-mark gl-medal">{D.mark === '>' || D.mark === '<' || D.mark === '=' ? <SignIcon sign={D.mark} /> : <Num text={D.mark} />}</div>
+            <div className={'cl-done-mark' + ([...D.mark].length <= 2 ? ' gl-medal' + ([...D.mark].length === 2 ? ' two' : '') : '')}>{D.mark === '>' || D.mark === '<' || D.mark === '=' ? <SignIcon sign={D.mark} /> : <Num text={D.mark} />}</div>
             <p className="cl-done-line">{doneLine}</p>
             <p className="cl-done-learned"><Num text={g('{تعلّمتَ|تعلّمتِ}: ', gender) + L0.recall.sentence.chips.join(' ')} /></p>
           </motion.div>
@@ -469,9 +479,9 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
         {lines.map((l, i) => <Say key={i + (l.id ?? l.text)} book={BOOK} line={l} gender={gender} kind={i === lines.length - 1 && lines.length > 1 && cards.length === 0 ? 'big' : 'q'} />)}
         {chips && (
           <div className="gl-sentence">
-            <p className="gl-built">{chips.done.length ? chips.done.join(' ') : '…'}</p>
+            <p className="gl-built">{chips.done.length ? <Num text={chips.done.join(' ')} /> : '…'}</p>
             <div className={'cards n' + Math.max(2, chips.left.length)}>
-              {chips.left.map(c => <button key={c.k} className={'ccard' + (chips.miss === c.k ? ' faded' : '')} onClick={() => onChip(c.k)}>{c.w}</button>)}
+              {chips.left.map(c => <button key={c.k} className={'ccard' + (chips.miss === c.k ? ' faded' : '')} onClick={() => onChip(c.k)}><Num text={c.w} /></button>)}
             </div>
           </div>
         )}

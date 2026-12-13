@@ -24,8 +24,10 @@
 }
 /* «٦ من ١١», «٨ من ١١»: a count in words, a little smaller than a lone big number so it stays on one line */
 .ge-screen .cl-done .cl-done-mark.ge-count { font-size: clamp(56px, 16vw, 88px); white-space: nowrap; }
-/* the lesson's end mark sits on a gold medal, so a × or ÷ reads as the lesson's sign, never as «wrong» */
-.cl-done-mark.gl-medal { width: 148px; height: 148px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
-  font-size: 60px; color: #6B4300; background: radial-gradient(circle at 35% 30%, #FFF1B8, #FFCB45 60%, #F2A516);
-  box-shadow: 0 0 0 7px #FFF4CF, 0 0 0 10px #F2C14E, 0 8px 20px rgba(120, 80, 0, .22); }
-.cl-done-mark.gl-medal svg { width: 64px; height: 64px; }
+/* the lesson's end mark sits on a gold star, so a × or ÷ reads as the lesson's sign (a prize), never as «wrong» */
+.cl-done-mark.gl-medal { width: 190px; height: 182px; margin: 0 auto; display: grid; place-items: center; padding-top: 18px;
+  font-size: 66px; color: #6B4300; background: radial-gradient(circle at 50% 45%, #FFF1B8, #FFCB45 55%, #F2A516);
+  clip-path: polygon(50% 0%, 61.8% 35.5%, 98% 35.5%, 68.6% 57.4%, 79.4% 91%, 50% 70.5%, 20.6% 91%, 31.4% 57.4%, 2% 35.5%, 38.2% 35.5%);
+  filter: drop-shadow(0 6px 10px rgba(120, 80, 0, .25)); }
+.cl-done-mark.gl-medal svg { width: 56px; height: 56px; }
+.cl-done-mark.gl-medal.two { font-size: 50px; }

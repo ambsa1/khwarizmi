@@ -77,6 +77,9 @@
 .cl-panel > :first-child { margin-top: auto; }
 .cl-panel > :last-child { margin-bottom: auto; }
 .cl-panel:empty { min-height: 0; padding: 0; }
+/* the panel still scrolls when a long question needs it, but shows no bar (a pixel of rounding drew a desktop scroll bar) */
+.cl-panel { scrollbar-width: none; }
+.cl-panel::-webkit-scrollbar { display: none; }
 .say { display: flex; align-items: center; gap: 10px; justify-content: center; }
 /* balanced lines: a question never leaves one lonely word («كرة؟») on a line of its own */
 .say-text { margin: 0; font-size: 26px; line-height: 1.55; text-align: center; font-weight: 600; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
