@@ -478,8 +478,8 @@ function Run({ pid, gender, L0, D, start, review }: { pid: string; gender: 'm' |
               : <><span className="dot" />{g(s, gender)}</>}
           </li>)}
         </ol>
+        <ReviewBar id={LESSON} />
       </header>
-      <ReviewBar id={LESSON} />
       <main className="cl-stage">
         {!done && <GFig fig={fig} label={D.label} onTap={t => onTapRef.current(t)} />}
         {done && (

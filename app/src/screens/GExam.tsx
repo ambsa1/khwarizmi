@@ -197,8 +197,8 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
         </button>
         <h1 className="cx-title">{head}</h1>
         {(phase.k === 'q' || phase.k === 'rest') && <span className="cx-bar" aria-label={`السؤال ${AR(num)} من ${AR(total)}`}><i style={{ width: `${(num / total) * 100}%` }} /></span>}
+        <ReviewBar id={trip === 2 ? 'امتحان2' : 'امتحان1'} />
       </header>
-      <ReviewBar id={trip === 2 ? 'امتحان2' : 'امتحان1'} />
       <main className="cl-stage">
         {(phase.k === 'q' || phase.k === 'missed') && fig && <GFig fig={phase.k === 'missed' ? solvedFig(fig, q!.cards.find(c => c.right)?.text) : fig} label={head} />}
         {phase.k !== 'q' && phase.k !== 'missed' && (

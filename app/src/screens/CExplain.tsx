@@ -126,8 +126,8 @@ function Player({ ID }: { ID: keyof typeof EXPLAINERS }) {
         </button>
         <h1 className="cx-title">{X.title}</h1>
         <div className="cx-bar" aria-hidden><i style={{ width: `${Math.min(100, (t / TOTAL) * 100)}%` }} /></div>
+        <ReviewBar id={ID} />
       </header>
-      <ReviewBar id={ID} />
       <main className="cx-stage">
         <StageView scene={scene} clock={clock} label={X.label} />
         {state === 'ready' && <p className="cx-poster" aria-hidden><Num text={POSTER} /></p>}

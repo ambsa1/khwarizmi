@@ -359,8 +359,8 @@ function Run({ pid, gender, start, review }: { pid: string; gender: 'm' | 'f'; s
               : <><span className="dot" />{g(s, gender)}</>}
           </li>)}
         </ol>
+        <ReviewBar id={LESSON} />
       </header>
-      <ReviewBar id={LESSON} />
       <main className="cl-stage">
         {!done && <StageView scene={stage.scene} clock={clock} label="دكّان التمر" />}
         {done && (

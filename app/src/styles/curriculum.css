@@ -252,9 +252,13 @@
   background: #FFE9B8; color: #2E2418; cursor: pointer;
 }
 @media (max-width: 1023px), (max-aspect-ratio: 4/3) { body:has(.tabbar) .rv-badge { bottom: calc(96px + var(--safe-b, 0px)); } }
+/* the bar sits in the lower part of the lesson's top bar (the top row grows by its height) */
+.cl-screen:has(.rv-bar), .cx-screen:has(.rv-bar) { --c-top: calc(108px + env(safe-area-inset-top, 0px)); }
+.cl-top:has(> .rv-bar) { position: relative; padding-bottom: 52px; }
 .rv-bar {
+  position: absolute; left: 8px; right: 8px; bottom: 4px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px; direction: rtl;
-  margin: 0 8px 4px; padding: 3px 4px; border-radius: 14px; flex: none;
+  margin: 0; padding: 2px 4px; border-radius: 14px;
   background: rgba(226, 169, 59, .16); border: 1.5px dashed rgba(160, 110, 20, .45);
 }
 .rv-nav {
@@ -267,8 +271,10 @@
 .rv-here b { color: #8A5A0A; }
 .rv-stages li > button {
   display: flex; align-items: center; gap: 6px; border: 0; background: rgba(255, 255, 255, .55); color: inherit;
-  font: inherit; padding: 2px 6px; border-radius: 10px; cursor: pointer; outline: 1px dashed rgba(160, 110, 20, .45);
+  font: inherit; padding: 2px 4px; border-radius: 10px; cursor: pointer; outline: 1px dashed rgba(160, 110, 20, .45);
 }
+.rv-stages li { padding: 0; }
+@media (max-width: 420px) { .rv-stages li > button { padding: 2px 2px; } }
 .rv-grades { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .rv-grades button {
   border: 1.5px dashed rgba(160, 110, 20, .5); border-radius: 999px; padding: 6px 12px; min-height: 40px;
