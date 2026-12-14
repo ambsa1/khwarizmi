@@ -530,9 +530,11 @@ function ArrayFig({ f, tap, h = H }: { f: Extract<Fig, { k: 'array' }>; tap: (t:
   // on a tall phone stage the rows use the whole height, so each dot or picture is big enough for a child to count
   const tallSt = h > H, room = tallSt ? h - 290 : 310, cy = tallSt ? (h - 120) / 2 : 220, ly = tallSt ? h - 80 : 430, cap = tallSt ? 130 : 96;
   const covered = f.cover && !f.hint && !f.answer ? f.cover : null;
+  // two arrays of the same things side by side keep one dot size, so neither looks like more
+  const fit = (a: { rows: number; cols: number }, w: number) => Math.min(f.img ? cap + 4 : cap, w / Math.max(a.cols, 1), room / Math.max(a.rows, 1));
   const one = (a: { rows: number; cols: number; label?: string }, cx: number, w: number, key: string) => {
     // pictures (coins, trees) as big as the room allows
-    const s = Math.min(f.img ? cap + 4 : cap, w / Math.max(a.cols, 1), room / Math.max(a.rows, 1)), x0 = cx + ((a.cols - 1) * s) / 2, y0 = cy - ((a.rows - 1) * s) / 2;
+    const s = Math.min(fit(a, w), f.second ? Math.min(fit(f, 320), fit(f.second, 320)) : Infinity), x0 = cx + ((a.cols - 1) * s) / 2, y0 = cy - ((a.rows - 1) * s) / 2;
     if (covered) {
       // each row a band with how many it holds («a groups of b»), or «؟» where that is the question
       // more than six bands stand in two columns (the first on the right) so each band and its number stay big

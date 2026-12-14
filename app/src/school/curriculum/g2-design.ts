@@ -178,9 +178,9 @@ export const DESIGN: Record<string, Design> = {
       { k: 'count', img: 'box', n: 6, per: 10, inner: 'pencils', cols: 3 },
     ],
     tryParts: [
-      { k: 'choose', fig: { k: 'array', rows: 4, cols: 2, label: '٤ × ٢' }, q: '٤ × ٢ =', cards: [{ text: '٨', right: true }, { text: '٦' }, { text: '١٠' }],
+      { k: 'choose', fig: { k: 'array', rows: 4, cols: 2, label: '٤ × ٢' }, q: '٤ × ٢ = □', cards: [{ text: '٨', right: true }, { text: '٦' }, { text: '١٠' }],
         then: { k: 'array', rows: 4, cols: 2, label: '٤ × ٢ = ٨' } },
-      { k: 'choose', fig: { k: 'array', rows: 4, cols: 2, label: '٤ × ٢ = ٨', second: { rows: 2, cols: 4, label: '٢ × ٤' } }, q: '٢ × ٤ =',
+      { k: 'choose', fig: { k: 'array', rows: 4, cols: 2, label: '٤ × ٢ = ٨', second: { rows: 2, cols: 4, label: '٢ × ٤' } }, q: '٢ × ٤ = □',
         cards: [{ text: '٨', right: true }, { text: '٦' }, { text: '٢٤' }],
         then: { k: 'array', rows: 4, cols: 2, label: '٤ × ٢ = ٨', second: { rows: 2, cols: 4, label: '٢ × ٤ = ٨' } } }],
   },
@@ -242,7 +242,7 @@ export const DESIGN: Record<string, Design> = {
         cards: [{ text: '٥', right: true }, { text: '٦' }, { text: '٣٠' }], then: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ صفوف' } },
       { k: 'choose', fig: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ صفوف' }, q: 'كم في كلّ مرّة؟ (كم شجرة في الصفّ؟)',
         cards: [{ text: '٦', right: true }, { text: '٥' }, { text: '١١' }], then: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ صفوف، في كلّ صفّ ٦ أشجار' } },
-      { k: 'choose', fig: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ صفوف، في كلّ صفّ ٦ أشجار' }, q: '٥ × ٦ =',
+      { k: 'choose', fig: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ صفوف، في كلّ صفّ ٦ أشجار' }, q: '٥ × ٦ = □',
         cards: [{ text: '٣٠', right: true }, { text: '١١' }, { text: '٢٥' }], then: { k: 'array', rows: 5, cols: 6, img: 'tree', label: '٥ × ٦ = ٣٠' } }],
   },
   'د14': {
@@ -256,7 +256,7 @@ export const DESIGN: Record<string, Design> = {
     ],
     tryParts: [
       { k: 'taps', frames: shareTaps({ total: 6, groups: 3, mode: 'deal', item: 'orange', holder: 'plate' }, 3) },
-      { k: 'choose', fig: { k: 'share', total: 6, groups: 3, moved: 6, mode: 'deal', item: 'orange', holder: 'plate', quiet: true }, q: '٦ ÷ ٣ =',
+      { k: 'choose', fig: { k: 'share', total: 6, groups: 3, moved: 6, mode: 'deal', item: 'orange', holder: 'plate', quiet: true }, q: '٦ ÷ ٣ = □',
         cards: [{ text: '٢', right: true }, { text: '٣' }, { text: '٩' }], then: { k: 'share', total: 6, groups: 3, moved: 6, mode: 'deal', item: 'orange', holder: 'plate', label: '٦ ÷ ٣ = ٢' } }],
   },
   'د15': {
@@ -265,7 +265,7 @@ export const DESIGN: Record<string, Design> = {
     disc: [{ k: 'taps', frames: flip(2, 5) }, { k: 'taps', frames: flip(3, 4) }],
     tryParts: [
       { k: 'taps', frames: shareTaps({ total: 9, groups: 3, mode: 'deal', item: 'apple', holder: 'plate' }, 3) },
-      { k: 'choose', fig: { k: 'share', total: 9, groups: 3, moved: 9, mode: 'deal', item: 'apple', holder: 'plate', quiet: true }, q: '٩ ÷ ٣ =',
+      { k: 'choose', fig: { k: 'share', total: 9, groups: 3, moved: 9, mode: 'deal', item: 'apple', holder: 'plate', quiet: true }, q: '٩ ÷ ٣ = □',
         cards: [{ text: '٣', right: true }, { text: '٦' }, { text: '١٢' }], then: { k: 'share', total: 9, groups: 3, moved: 9, mode: 'deal', item: 'apple', holder: 'plate', label: '٩ ÷ ٣ = ٣' } }],
   },
   'د16': {
@@ -274,7 +274,7 @@ export const DESIGN: Record<string, Design> = {
     disc: [{ k: 'taps', frames: flip(4, 4) }, { k: 'taps', frames: [...then(flip(5, 5)), ...flip(6, 5)] }],
     tryParts: [
       { k: 'taps', frames: shareTaps({ total: 60, groups: 6, mode: 'deal', item: 'coin', holder: 'box' }, 12) },
-      { k: 'choose', fig: { k: 'share', total: 60, groups: 6, moved: 60, mode: 'deal', item: 'coin', holder: 'box', quiet: true }, q: '٦٠ ÷ ٦ =',
+      { k: 'choose', fig: { k: 'share', total: 60, groups: 6, moved: 60, mode: 'deal', item: 'coin', holder: 'box', quiet: true }, q: '٦٠ ÷ ٦ = □',
         cards: [{ text: '١٠', right: true }, { text: '٦' }, { text: '٥٤' }], then: { k: 'share', total: 60, groups: 6, moved: 60, mode: 'deal', item: 'coin', holder: 'box', label: '٦٠ ÷ ٦ = ١٠' } }],
   },
   'د17': {
