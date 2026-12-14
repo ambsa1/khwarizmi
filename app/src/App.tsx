@@ -23,7 +23,7 @@ import { Parents, Passport, Perf } from './screens/Others';
 import { Path } from './screens/Path';
 import { Lesson } from './screens/Lesson';
 import { SirajPreview, WorldTour } from './screens/Preview';
-import { DevPage, FamilyPage } from './screens/Gates';
+import { DevPage, FamilyPage, ReviewPage } from './screens/Gates';
 import { PlayTime } from './ui/PlayTime';
 import { School } from './screens/School';
 import { BookPage } from './screens/BookPage';
@@ -50,7 +50,7 @@ function bootDemo() {
   if (q.get('dev') === '1') useProgress.getState().setDev(true);     // developer review: every built stage open
   // the owner's review mode («وضع المراجعة», school/review.tsx): ?review=1 asks for the developer code first, ?review=0 turns it off
   if (q.get('review') === '0') useProgress.getState().setDev(false);
-  if (q.get('review') === '1' && !useProgress.getState().dev) { s.go('dev'); return; }
+  if (q.get('review') === '1' && !useProgress.getState().dev) { s.go('review'); return; }
   const screen = q.get('screen') as Screen | null;
   if (screen && ['book', 'explain', 'blesson', 'cbook', 'cexplain', 'clesson'].includes(screen)) s.openSchool(q.get('book') || (screen[0] === 'c' ? 'g2-math' : 'g5-science'), q.get('stage') || undefined, screen);
   else if (screen) s.go(screen);
@@ -95,7 +95,7 @@ export function App() {
   const needsPlayer = screen === 'path' || screen === 'map' || screen === 'passport' || screen === 'school' || screen === 'book' || screen === 'explain' || screen === 'blesson' || screen === 'cbook' || screen === 'cexplain' || screen === 'clesson' || screen === 'lesson';
   const shown: Screen = needsPlayer && !current ? 'entry' : screen;
   const body = {
-    entry: <Entry />, guest: <Guest />, path: <Path />, map: <MapScreen />, passport: <Passport />, school: <School />, book: <BookPage />, explain: <Explainer />, blesson: <BookLesson />, cbook: <CBook />, cexplain: <CExplain />, clesson: <CLesson />, parents: <Parents />, perf: <Perf />, lesson: <Lesson />, family: <FamilyPage />, dev: <DevPage />,
+    entry: <Entry />, guest: <Guest />, path: <Path />, map: <MapScreen />, passport: <Passport />, school: <School />, book: <BookPage />, explain: <Explainer />, blesson: <BookLesson />, cbook: <CBook />, cexplain: <CExplain />, clesson: <CLesson />, parents: <Parents />, perf: <Perf />, lesson: <Lesson />, family: <FamilyPage />, dev: <DevPage />, review: <ReviewPage />,
   }[shown];
   return (
     <MotionConfig reducedMotion={reduced ? 'always' : 'never'}>

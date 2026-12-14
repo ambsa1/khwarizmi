@@ -60,7 +60,7 @@ export function ReviewBar({ id }: { id: string }) {
 export function ReviewBadge() {
   const on = useReview();
   const screen = useApp(s => s.screen);
-  if (!on || ['clesson', 'cexplain', 'dev'].includes(screen)) return null;
+  if (!on || ['clesson', 'cexplain', 'dev', 'review'].includes(screen)) return null;
   return (
     <div className="rv-badge" role="status">
       <span>وضع المراجعة شغّال</span>

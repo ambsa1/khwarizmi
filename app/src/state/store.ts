@@ -15,7 +15,7 @@ export type Profile = {
   avatar: string;        // guest avatar id, or family member id
 };
 
-export type Screen = 'entry' | 'guest' | 'path' | 'map' | 'passport' | 'school' | 'book' | 'explain' | 'blesson' | 'cbook' | 'cexplain' | 'clesson' | 'parents' | 'perf' | 'lesson' | 'family' | 'dev';
+export type Screen = 'entry' | 'guest' | 'path' | 'map' | 'passport' | 'school' | 'book' | 'explain' | 'blesson' | 'cbook' | 'cexplain' | 'clesson' | 'parents' | 'perf' | 'lesson' | 'family' | 'dev' | 'review';
 
 type State = {
   screen: Screen;

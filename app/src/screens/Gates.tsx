@@ -17,6 +17,7 @@ import { readErrors, type ErrorEntry } from '../ui/ErrorBoundary';
 import { IconBack } from '../ui/Icons';
 import { back } from '../ui/nav';
 import { setReview, useReview } from '../school/review';
+import { checkReviewCode, clearReviewCode, hasReviewCode, setReviewCode } from '../school/reviewGate';
 
 function GateShell({ title, children, onBack }: { title: string; children: React.ReactNode; onBack: () => void }) {
   return (
@@ -203,10 +204,59 @@ export function DevPage() {
           <button className="btn big wide" disabled={busy || !code.trim()}>{busy ? '...' : 'ادخل'}</button>
           {msg && <p role="status">{msg}</p>}
         </form>
+        <button type="button" className="btn ghost" onClick={() => useApp.getState().go('review')}>وضع المراجعة برمز المراجعة</button>
       </section>
     </GateShell>
   );
   return <DevPanel token={token} note={msg} onExit={() => back('entry')} />;
+}
+
+/** «وضع المراجعة» behind its own code: the first time on this device the parent chooses it (twice); after that it is
+ *  asked each time the mode is turned on. Forgotten: the developer code, or the family's personal code, clears it. */
+export function ReviewPage() {
+  const familyWrap = useApp(s => s.familyWrap);
+  const [stage, setStage] = useState<'create' | 'enter' | 'reset'>(hasReviewCode() ? 'enter' : 'create');
+  const [code, setCode] = useState(''), [code2, setCode2] = useState(''), [msg, setMsg] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const turnOn = () => { setReview(true); history.replaceState(history.state, '', location.pathname); Sound.play('star'); useApp.getState().go('entry'); };
+  const to = (st: typeof stage, note: string | null = null) => { setStage(st); setCode(''); setCode2(''); setMsg(note); };
+  const submit = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      if (stage === 'create') {
+        if (code.trim().length < 4) { setMsg('الرمز لازم يكون ٤ حروف أو أرقام على الأقل.'); return; }
+        if (code !== code2) { setMsg('الرمزين ما متطابقين. اكتبهم تاني.'); return; }
+        await setReviewCode(code); turnOn();
+      } else if (stage === 'enter') {
+        if (!(await checkReviewCode(code))) { setMsg('الرمز ما اتطابق. جرّب تاني.'); Sound.play('close'); return; }
+        turnOn();
+      } else {
+        const good = (await checkDevCode(code)) || (familyWrap ? !!(await unwrapFamilyKey(familyWrap, code)) : false);
+        if (!good) { setMsg('الرمز ما اتطابق. جرّب تاني.'); Sound.play('close'); return; }
+        clearReviewCode(); to('create', 'اتمسح رمز المراجعة القديم. اختار رمز جديد.');
+      }
+    } finally { setBusy(false); }
+  };
+  const label = stage === 'create' ? 'اختار رمز المراجعة' : stage === 'enter' ? 'رمز المراجعة' : familyWrap ? 'رمز المطوّر أو الكود الشخصي للأسرة' : 'رمز المطوّر';
+  return (
+    <GateShell title="وضع المراجعة" onBack={() => { history.replaceState(history.state, '', location.pathname); back('entry'); }}>
+      <section className="card gate-card">
+        <form className="col" style={{ gap: 14 }} onSubmit={e => { e.preventDefault(); if (code.trim()) void submit(); }}>
+          <label htmlFor="rv-code" className="t-h2">{label}</label>
+          <input id="rv-code" key={stage} className="code" type="password" autoComplete="off" autoFocus dir="rtl" aria-label={label} value={code} onChange={e => setCode(e.target.value)} />
+          {stage === 'create' && <>
+            <label htmlFor="rv-code2" className="t-body">اكتب الرمز تاني للتأكيد</label>
+            <input id="rv-code2" className="code" type="password" autoComplete="off" dir="rtl" aria-label="تأكيد رمز المراجعة" value={code2} onChange={e => setCode2(e.target.value)} />
+            <p className="t-small soft">الرمز محفوظ في الجهاز دا بس، وبيُطلب كل مرة تشغّل فيها وضع المراجعة.</p>
+          </>}
+          {stage === 'reset' && <p className="t-small soft">بعد الرمز الصحيح يتمسح رمز المراجعة القديم وتختار رمز جديد.</p>}
+          <button className="btn big wide" disabled={busy || !code.trim() || (stage === 'create' && !code2.trim())}>{busy ? '...' : stage === 'create' ? 'احفظ وشغّل' : stage === 'enter' ? 'شغّل وضع المراجعة' : 'امسح الرمز القديم'}</button>
+          {stage === 'enter' && <button type="button" className="btn ghost" onClick={() => to('reset')}>نسيت رمز المراجعة؟</button>}
+          {stage === 'reset' && <button type="button" className="btn ghost" onClick={() => to('enter')}>رجوع</button>}
+          {msg && <p role="status">{msg}</p>}
+        </form>
+      </section>
+    </GateShell>
+  );
 }
 
 /** «وضع المراجعة»: every lesson and exam open, a jump to any stage, and nothing written to the children's records */
