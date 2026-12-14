@@ -270,7 +270,7 @@
 .rv-here { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 18px; color: #5A4632; white-space: nowrap;
   flex: 1; min-width: 0; overflow: hidden; }
 .rv-nav { flex: none; }
-@media (max-width: 420px) { .rv-nav { padding: 4px 7px; } }
+@media (max-width: 420px) { .rv-nav { padding: 4px 7px; } .rv-here b { display: none; } }
 .rv-here b { color: #8A5A0A; }
 .rv-stages li > button {
   display: flex; align-items: center; gap: 6px; border: 0; background: rgba(255, 255, 255, .55); color: inherit;
