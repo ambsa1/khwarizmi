@@ -46,11 +46,11 @@ export function ReviewBar({ id }: { id: string }) {
   return (
     <nav className="rv-bar" aria-label="وضع المراجعة">
       <button className="rv-nav" disabled={!prev} onClick={() => prev && openStage(prev)} aria-label={prev ? 'السابق: ' + prev.name : 'السابق'}>
-        <Chev dir="r" />السابق
+        <Chev dir="l" />السابق
       </button>
       <span className="rv-here"><b>مراجعة</b>{here && <Num text={shortName(here)} />}</span>
       <button className="rv-nav" disabled={!next} onClick={() => next && openStage(next)} aria-label={next ? 'التالي: ' + next.name : 'التالي'}>
-        التالي<Chev dir="l" />
+        التالي<Chev dir="r" />
       </button>
     </nav>
   );

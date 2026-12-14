@@ -267,7 +267,10 @@
 }
 .rv-nav:disabled { opacity: .35; cursor: default; }
 .rv-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.rv-here { display: flex; align-items: center; gap: 6px; font-size: 18px; color: #5A4632; white-space: nowrap; }
+.rv-here { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 18px; color: #5A4632; white-space: nowrap;
+  flex: 1; min-width: 0; overflow: hidden; }
+.rv-nav { flex: none; }
+@media (max-width: 420px) { .rv-nav { padding: 4px 7px; } }
 .rv-here b { color: #8A5A0A; }
 .rv-stages li > button {
   display: flex; align-items: center; gap: 6px; border: 0; background: rgba(255, 255, 255, .55); color: inherit;
@@ -275,10 +278,11 @@
 }
 .rv-stages li { padding: 0; }
 @media (max-width: 420px) { .rv-stages li > button { padding: 2px 2px; } }
-.rv-grades { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.rv-grades { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.rv-grades::-webkit-scrollbar { display: none; }
 .rv-grades button {
   border: 1.5px dashed rgba(160, 110, 20, .5); border-radius: 999px; padding: 6px 12px; min-height: 40px;
-  background: #FFF8E6; color: #2E2418; font: inherit; font-size: 18px; cursor: pointer;
+  background: #FFF8E6; color: #2E2418; font: inherit; font-size: 18px; cursor: pointer; flex: none; white-space: nowrap;
 }
 .rv-grades button.on { background: #2E2418; color: #FFE9B8; border-style: solid; }
 .dev-review { border: 2px dashed rgba(160, 110, 20, .5); }
