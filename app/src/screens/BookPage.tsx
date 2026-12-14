@@ -62,21 +62,6 @@ function StageCard({ s, status, fresh, onOpen }: { s: Stage; status: StageStatus
   );
 }
 
-function DevBar({ book, pid }: { book: Book; pid: string }) {
-  const prog = useProgress();
-  const upTo = (k: number) => { prog.reset(pid, book.id); book.stages.slice(0, k).forEach(s => prog.set(pid, book.id, s.id, { done: true })); };
-  return (
-    <div className="dev-bar" role="group" aria-label="وضع المطوّر">
-      <b>وضع المطوّر</b>
-      <button onClick={() => prog.reset(pid, book.id)}>بداية الكتاب</button>
-      <button onClick={() => upTo(1)}>بعد الشرح</button>
-      <button onClick={() => upTo(2)}>بعد الدرس ١</button>
-      <button onClick={() => upTo(3)}>بعد الدرس ٢</button>
-      <button onClick={() => prog.setDev(false)}>إخفاء</button>
-    </div>
-  );
-}
-
 export function BookPage() {
   const p = useProfile();
   const id = useApp(s => s.school.book);
@@ -131,7 +116,6 @@ export function BookPage() {
       <aside className="book-side">{head}</aside>
       <main className="book-main scroll">
         <div className="book-head-mobile">{head}</div>
-        {dev && <DevBar book={book} pid={p.id} />}
         <ol className="stage-path" ref={listRef}>
           {book.stages.map((s, i) => {
             const label = s.journey !== lastJourney && s.type !== 'title' ? book.journeys[(lastJourney = s.journey)] : null;

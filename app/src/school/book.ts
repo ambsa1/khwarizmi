@@ -55,7 +55,7 @@ export const g = (text: string, gender: 'm' | 'f') => text.replace(/\{([^{}|]*)\
 export type StageState = { done?: boolean; pos?: number; best?: number; stars?: string };   // best: gold stars (first-try answers) of a lesson
 type Progress = {
   p: Record<string, Record<string, Record<string, StageState>>>;     // profile -> book -> stage -> state
-  dev: boolean;                                                      // developer review mode (never shown to a child)
+  dev: boolean;                                                      // the review mode «وضع المراجعة» (school/review.tsx)
   set: (profile: string, book: string, stage: string, s: StageState) => void;
   reset: (profile: string, book: string) => void;
   setDev: (v: boolean) => void;
@@ -69,6 +69,7 @@ const storage = createJSONStorage(() => {
 export const useProgress = create<Progress>()(persist((set, get) => ({
   p: {}, dev: false,
   set: (profile, book, stage, s) => {
+    if (get().dev) return;     // the review mode never changes a child's progress (school/review.tsx)
     const all = get().p, mine = all[profile] ?? {}, bk = mine[book] ?? {};
     set({ p: { ...all, [profile]: { ...mine, [book]: { ...bk, [stage]: { ...bk[stage], ...s } } } } });
   },

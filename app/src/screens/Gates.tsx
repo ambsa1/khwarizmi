@@ -16,6 +16,7 @@ import { useApp } from '../state/store';
 import { readErrors, type ErrorEntry } from '../ui/ErrorBoundary';
 import { IconBack } from '../ui/Icons';
 import { back } from '../ui/nav';
+import { setReview, useReview } from '../school/review';
 
 function GateShell({ title, children, onBack }: { title: string; children: React.ReactNode; onBack: () => void }) {
   return (
@@ -181,6 +182,11 @@ export function DevPage() {
     setBusy(true); setMsg(null);
     const good = await checkDevCode(code);
     if (!good) { setBusy(false); setMsg('الرمز ما اتطابق.'); return; }
+    // the link «?review=1»: the right code turns the review mode on and goes to the players (nothing else of the panel)
+    if (new URLSearchParams(location.search).get('review') === '1') {
+      setReview(true); history.replaceState(history.state, '', location.pathname); setBusy(false);
+      useApp.getState().go('entry'); return;
+    }
     // the panel opens at once with this device's data; the cloud sign-in finishes in the background
     setBusy(false); setOk(true);
     if (cloudOn()) {
@@ -201,6 +207,20 @@ export function DevPage() {
     </GateShell>
   );
   return <DevPanel token={token} note={msg} onExit={() => back('entry')} />;
+}
+
+/** «وضع المراجعة»: every lesson and exam open, a jump to any stage, and nothing written to the children's records */
+function ReviewSwitch() {
+  const on = useReview();
+  return (
+    <section className="card dev-review">
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+        <b className="t-h2">وضع المراجعة {on ? 'شغّال' : 'مقفول'}</b>
+        <button className={'btn' + (on ? ' paper' : '')} onClick={() => setReview(!on)}>{on ? 'إيقاف وضع المراجعة' : 'تشغيل وضع المراجعة'}</button>
+      </div>
+      <p className="t-small soft">يفتح كل الدروس والامتحانات في كل الكتب والصفوف، وتقدر تنط لأي مرحلة داخل الدرس. تقدّم الأطفال ما بيتغيّر ولا بيتسجّل فيه شي.</p>
+    </section>
+  );
 }
 
 function DevPanel({ token, note, onExit }: { token: string | null; note: string | null; onExit: () => void }) {
@@ -237,6 +257,7 @@ function DevPanel({ token, note, onExit }: { token: string | null; note: string 
         <button role="tab" aria-selected={tab === 'archive'} className={tab === 'archive' ? 'on' : ''} onClick={() => setTab('archive')}>المحلولة والأرشيف ({num(archived.length)})</button>
       </div>
       <div className="scroll grow dev-body">
+        <ReviewSwitch />
         <p className="t-small soft">{cloudOn() ? (token ? 'متصل بالسحابة كمطوّر.' : note ?? 'غير متصل بالسحابة.') : 'السحابة لسه ما اتربطت: البيانات من هذا الجهاز فقط.'}{!family && ' افتح وضع الأسرة في هذا الجهاز لتظهر الأسماء.'}</p>
         {tab === 'kids' ? kids.map(k => (
           <section key={k.id} className="card dev-kid">

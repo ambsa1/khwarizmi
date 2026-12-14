@@ -18,6 +18,7 @@ import { g, useProgress } from '../school/book';
 import { Sfx } from '../school/sfx';
 import { usePrefersReduced } from '../ui/kit';
 import { BOOK_ID } from '../school/curriculum/g2-math';
+import { ReviewBar, useReview } from '../school/review';
 import { Num } from '../school/digits';
 import { Sound } from '../audio/SoundManager';
 import '../styles/g2-explain.css';
@@ -54,6 +55,7 @@ export function CExplain() {
 
 function Player({ ID }: { ID: keyof typeof EXPLAINERS }) {
   const X = EXPLAINERS[ID], { scene, STILLS, TOTAL, SAY_NUM, POSTER } = X.x;
+  const review = useReview();
   const still = (t: number) => { let v = 0.01; for (const [from, to] of STILLS) if (t >= from) v = to; return v; };
   const p = useProfile();
   const gender = p?.gender ?? 'm';
@@ -125,6 +127,7 @@ function Player({ ID }: { ID: keyof typeof EXPLAINERS }) {
         <h1 className="cx-title">{X.title}</h1>
         <div className="cx-bar" aria-hidden><i style={{ width: `${Math.min(100, (t / TOTAL) * 100)}%` }} /></div>
       </header>
+      <ReviewBar id={ID} />
       <main className="cx-stage">
         <StageView scene={scene} clock={clock} label={X.label} />
         {state === 'ready' && <p className="cx-poster" aria-hidden><Num text={POSTER} /></p>}
@@ -143,7 +146,7 @@ function Player({ ID }: { ID: keyof typeof EXPLAINERS }) {
         )}
         {state === 'play' && <button className="cbtn ghost" onClick={pause}>إيقاف</button>}
         {state === 'pause' && <button className="cbtn" onClick={play}>نكمّل</button>}
-        {state === 'play' && seen && <button className="cbtn ghost" onClick={() => { audio.pause(); toLesson(); }}>إلى الدرس</button>}
+        {state === 'play' && (seen || review) && <button className="cbtn ghost" onClick={() => { audio.pause(); toLesson(); }}>إلى الدرس</button>}
         {state === 'end' && !tailDone && <span className="cl-wait" />}
         {tailDone && <><button className="cbtn ghost" onClick={again}>{g('{شاهد|شاهدي} مرة أخرى', gender)}</button><button className="cbtn" onClick={toLesson}>إلى الدرس</button></>}
       </footer>

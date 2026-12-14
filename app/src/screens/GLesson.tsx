@@ -17,6 +17,7 @@ import { Sfx } from '../school/sfx';
 import { g } from '../school/book';
 import { useMastery, recordOf } from '../school/masteryStore';
 import { resumeStage } from '../school/masteryRecord';
+import { ReviewBar, useJump, useReview } from '../school/review';
 import { roundAfter, roundCurrent, roundDone, roundEasy, roundStart, unaided, type Ctx, type Round } from '../school/mastery';
 import { loadLessons, type GL, type GCard, type GQ } from '../school/curriculum/g2-data';
 import '../styles/g2-logic.css';
@@ -92,11 +93,13 @@ export function GLesson() {
     return () => Voice.stop();
   }, [lid]);
   const design = DESIGN[lid];
-  if (!p || !data || !design) return <div className="screen cl-screen"><div className="book-loading" /></div>;
-  return <Run key={lid} pid={p.id} gender={p.gender} L0={data} D={design} />;
+  // review mode: a lesson opens at its start (not where the child stopped), or at the stage picked at the top
+  const review = useReview(), jump = useJump(s => (s.lesson === lid ? s : null));
+  if (!p || !data || data.id !== lid || !design) return <div className="screen cl-screen"><div className="book-loading" /></div>;
+  return <Run key={lid + ':' + (jump?.n ?? 0)} pid={p.id} gender={p.gender} L0={data} D={design} start={jump ? jump.stage : review ? 0 : null} review={review} />;
 }
 
-function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D: Design }) {
+function Run({ pid, gender, L0, D, start, review }: { pid: string; gender: 'm' | 'f'; L0: GL; D: Design; start: number | null; review: boolean }) {
   const LESSON = L0.id;
   const answered = useRef(new Set<string>());
   const rec = (qid: string, correct: boolean, ctx: Ctx) => {
@@ -109,7 +112,7 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
     return st >= 4 ? { k: 'sentence' } : st === 3 ? ch : st === 2 ? (D.tryParts.length ? { k: 'try', i: 0 } : ch)
       : st === 1 && L0.discover.length >= 2 ? { k: 'disc', i: 0 } : { k: 'predict' };
   };
-  const [phase, setPhase] = useState<Phase>(() => devJump() ?? startOf(resumeStage(recordOf(pid), BOOK, LESSON, 4)));
+  const [phase, setPhase] = useState<Phase>(() => devJump() ?? startOf(start ?? resumeStage(recordOf(pid), BOOK, LESSON, 4)));
   const [fig, setFig] = useState<Fig>(D.scene);
   // developer review only (?dev=1&tap=ms): touches the first glowing part of the picture every ms, to walk a discovery
   useEffect(() => {
@@ -466,13 +469,17 @@ function Run({ pid, gender, L0, D }: { pid: string; gender: 'm' | 'f'; L0: GL; D
   return (
     <div className="screen cl-screen" dir="rtl">
       <header className="cl-top">
-        <button className="cl-exit" aria-label="خروج من الدرس" onClick={() => setConfirmExit(true)}>
+        <button className="cl-exit" aria-label="خروج من الدرس" onClick={() => { if (review) { Voice.stop(); useApp.getState().go('cbook'); return; } setConfirmExit(true); }}>
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
-        <ol className="cl-stages" aria-label="مراحل الدرس">
-          {STAGES.map((s, i) => <li key={s} className={i < cur || done ? 'done' : i === cur ? 'now' : ''}><span className="dot" />{g(s, gender)}</li>)}
+        <ol className={'cl-stages' + (review ? ' rv-stages' : '')} aria-label="مراحل الدرس">
+          {STAGES.map((s, i) => <li key={s} className={i < cur || done ? 'done' : i === cur ? 'now' : ''}>
+            {review ? <button onClick={() => { Voice.stop(); useJump.getState().jump(LESSON, i); }}><span className="dot" />{g(s, gender)}</button>
+              : <><span className="dot" />{g(s, gender)}</>}
+          </li>)}
         </ol>
       </header>
+      <ReviewBar id={LESSON} />
       <main className="cl-stage">
         {!done && <GFig fig={fig} label={D.label} onTap={t => onTapRef.current(t)} />}
         {done && (

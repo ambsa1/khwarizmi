@@ -35,6 +35,7 @@ import { CLesson } from './screens/CLesson';
 import { Backdrop } from './ui/Backdrop';
 import { useProgress } from './school/book';
 import { MotionGallery } from './motion/Gallery';
+import { ReviewBadge } from './school/review';
 
 const q = new URLSearchParams(location.search);
 
@@ -47,6 +48,9 @@ function bootDemo() {
     if (done) for (const k of worldSkills(done)) useLearning.getState().complete(id, k.id);
   }
   if (q.get('dev') === '1') useProgress.getState().setDev(true);     // developer review: every built stage open
+  // the owner's review mode («وضع المراجعة», school/review.tsx): ?review=1 asks for the developer code first, ?review=0 turns it off
+  if (q.get('review') === '0') useProgress.getState().setDev(false);
+  if (q.get('review') === '1' && !useProgress.getState().dev) { s.go('dev'); return; }
   const screen = q.get('screen') as Screen | null;
   if (screen && ['book', 'explain', 'blesson', 'cbook', 'cexplain', 'clesson'].includes(screen)) s.openSchool(q.get('book') || (screen[0] === 'c' ? 'g2-math' : 'g5-science'), q.get('stage') || undefined, screen);
   else if (screen) s.go(screen);
@@ -104,6 +108,7 @@ export function App() {
         </motion.div>
       </AnimatePresence>
       <PlayTime />
+      <ReviewBadge />
     </MotionConfig>
   );
 }

@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import BOOKS from '../data/school-books.json';
 import { BOOKS as BUILT_BOOKS, CURRICULUM_BOOKS, bookUrl } from '../school/book';
 import { useApp } from '../state/store';
+import { useReview } from '../school/review';
 
 type Book = { key: string; name: string };
 const I = (d: string) => <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
@@ -40,11 +41,14 @@ export function School() {
   const p = useProfile();
   const num = useNum();
   const [line, setLine] = useState<string | null>(null);
+  const review = useReview(), [picked, setPicked] = useState<number | null>(null);
   if (!p) return null;
   // kindergarten (no grade yet) sees the first grade's books; a family child without a grade by age
-  const grade = p.grade ?? (p.kind === 'family' ? Math.min(6, Math.max(1, p.age - 6)) : 1);
+  const own = p.grade ?? (p.kind === 'family' ? Math.min(6, Math.max(1, p.age - 6)) : 1);
+  // the review mode can show the books of any grade (the child's own grade first)
+  const grade = review && picked ? picked : own;
   const books = ((BOOKS as Record<string, Book[]>)[String(grade)] ?? []);
-  const kg = p.grade == null && p.kind === 'guest';
+  const kg = p.grade == null && p.kind === 'guest' && grade === own;
   const title = kg ? say(p, 'كتب الصف الأول (لما تدخل المدرسة)', 'كتب الصف الأول (لما تدخلي المدرسة)') : `كتب ${gradeName(grade)}`;
   return (
     <div className="screen sand has-rail school">
@@ -68,6 +72,13 @@ export function School() {
           {line && <div className="school-line"><Bubble>{line}</Bubble></div>}
         </section>
         <section className="bookshelf" aria-label={title}>
+          {review && (
+            <div className="rv-grades" role="group" aria-label="اختار الصف (وضع المراجعة)">
+              {[1, 2, 3, 4, 5, 6].map(n => (
+                <button key={n} className={n === grade ? 'on' : ''} aria-pressed={n === grade} onClick={() => setPicked(n)}>{gradeName(n)}</button>
+              ))}
+            </div>
+          )}
           <h2 className="shelf-title">{title} <span className="soft">{num(books.length)} {books.length > 10 || books.length < 3 ? 'كتاب' : 'كتب'}</span></h2>
           <div className="books">
             {books.map((b, i) => {

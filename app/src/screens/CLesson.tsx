@@ -22,6 +22,7 @@ import { roundAfter, roundCurrent, roundDone, roundEasy, roundStart, unaided, ty
 import { usePrefersReduced } from '../ui/kit';
 import { GLesson } from './GLesson';
 import { GExam } from './GExam';
+import { ReviewBar, useJump, useReview } from '../school/review';
 import '../styles/g2-logic.css';
 
 const BOOK = BOOK_ID, LESSON = D01.id;
@@ -62,11 +63,12 @@ function CLesson01() {
   const p = useProfile();
   const [ready, setReady] = useState(false);
   useEffect(() => { void Sfx.preload(SFX); loadVoiceIndex(BOOK).then(() => setReady(true)); return () => Voice.stop(); }, []);
+  const review = useReview(), jump = useJump(s => (s.lesson === LESSON ? s : null));
   if (!p || !ready) return <div className="screen cl-screen"><div className="book-loading" /></div>;
-  return <Run pid={p.id} gender={p.gender} />;
+  return <Run key={jump?.n ?? 0} pid={p.id} gender={p.gender} start={jump ? jump.stage : review ? 0 : null} review={review} />;
 }
 
-function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
+function Run({ pid, gender, start, review }: { pid: string; gender: 'm' | 'f'; start: number | null; review: boolean }) {
   const reduced = usePrefersReduced();
   const t0 = useRef(performance.now());
   const answered = useRef(new Set<string>());     // questions answered in this sitting (firstTry)
@@ -78,7 +80,7 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
   const stage = useMemo(() => createD01Stage(i => onSackRef.current(i), done => setBoardDone(done)), []);
   const { ctl } = stage;
   const clock = () => (reduced ? 1e4 : (performance.now() - t0.current) / 1000);
-  const [phase, setPhase] = useState<Phase>(() => STAGE_START[resumeStage(recordOf(pid), BOOK, LESSON, 4)]);
+  const [phase, setPhase] = useState<Phase>(() => STAGE_START[start ?? resumeStage(recordOf(pid), BOOK, LESSON, 4)]);
   const [lines, setLines] = useState<Line[]>([]);       // what the question area shows now (question, reply, hint…)
   const [cards, setCards] = useState<CardView[]>([]);
   const [sel, setSel] = useState<string | null>(null);
@@ -348,13 +350,17 @@ function Run({ pid, gender }: { pid: string; gender: 'm' | 'f' }) {
   return (
     <div className="screen cl-screen" dir="rtl">
       <header className="cl-top">
-        <button className="cl-exit" aria-label="خروج من الدرس" onClick={() => { setConfirmExit(true); }}>
+        <button className="cl-exit" aria-label="خروج من الدرس" onClick={() => { if (review) { Voice.stop(); useApp.getState().go('cbook'); return; } setConfirmExit(true); }}>
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
-        <ol className="cl-stages" aria-label="مراحل الدرس">
-          {STAGES.map((s, i) => <li key={s} className={i < cur || done ? 'done' : i === cur ? 'now' : ''}><span className="dot" />{g(s, gender)}</li>)}
+        <ol className={'cl-stages' + (review ? ' rv-stages' : '')} aria-label="مراحل الدرس">
+          {STAGES.map((s, i) => <li key={s} className={i < cur || done ? 'done' : i === cur ? 'now' : ''}>
+            {review ? <button onClick={() => { Voice.stop(); useJump.getState().jump(LESSON, i); }}><span className="dot" />{g(s, gender)}</button>
+              : <><span className="dot" />{g(s, gender)}</>}
+          </li>)}
         </ol>
       </header>
+      <ReviewBar id={LESSON} />
       <main className="cl-stage">
         {!done && <StageView scene={stage.scene} clock={clock} label="دكّان التمر" />}
         {done && (

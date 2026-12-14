@@ -22,6 +22,7 @@ import { g } from '../school/book';
 import { useMastery, recordOf, statesOf } from '../school/masteryStore';
 import { RULES, bookTitle, examPlan, pickExam, reviewRotation, type Grade, type Title } from '../school/mastery';
 import '../styles/g2-logic.css';
+import { ReviewBar, useReview } from '../school/review';
 
 const BOOK = BOOK_ID;
 const L = (id: string | null, text: string): Line => ({ id, text });
@@ -93,18 +94,21 @@ export function GExam() {
   const p = useProfile();
   const trip = useApp(s => (s.school.stage === 'امتحان2' ? 2 : 1)) as 1 | 2;
   const [qs, setQs] = useState<ExamQ[] | null>(null);
+  const [qsTrip, setQsTrip] = useState(trip);
   useEffect(() => {
     if (!p) return;
+    setQs(null);
     void Sfx.preload(['exam-pass']);
-    Promise.all([loadVoiceIndex(BOOK), loadLessons()]).then(([, d]) => setQs(examQuestions(d, p.id, trip === 2 ? 'final' : 1)));
+    Promise.all([loadVoiceIndex(BOOK), loadLessons()]).then(([, d]) => { setQs(examQuestions(d, p.id, trip === 2 ? 'final' : 1)); setQsTrip(trip); });
     return () => Voice.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trip]);
-  if (!p || !qs) return <div className="screen cl-screen"><div className="book-loading" /></div>;
-  return <Run pid={p.id} gender={p.gender} qs={qs} trip={trip} />;
+  if (!p || !qs || qsTrip !== trip) return <div className="screen cl-screen"><div className="book-loading" /></div>;
+  return <Run key={trip} pid={p.id} gender={p.gender} qs={qs} trip={trip} />;
 }
 
 function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: ExamQ[]; trip: 1 | 2 }) {
+  const reviewMode = useReview();
   const [phase, setPhase] = useState<Phase>({ k: 'intro' });
   const [cards, setCards] = useState<CardView[]>([]);
   const [sel, setSel] = useState<string | null>(null);
@@ -188,12 +192,13 @@ function Run({ pid, gender, qs, trip }: { pid: string; gender: 'm' | 'f'; qs: Ex
   return (
     <div className={'screen cl-screen ge-screen' + ((phase.k === 'q' || phase.k === 'missed') && !fig ? ' ge-nofig' : '')} dir="rtl">
       <header className="cl-top">
-        <button className="cl-exit" aria-label="خروج من الامتحان" onClick={() => { if (phase.k === 'q' || phase.k === 'rest') { setConfirmExit(true); return; } Voice.stop(); back('cbook'); }}>
+        <button className="cl-exit" aria-label="خروج من الامتحان" onClick={() => { if (!reviewMode && (phase.k === 'q' || phase.k === 'rest')) { setConfirmExit(true); return; } Voice.stop(); back('cbook'); }}>
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
         <h1 className="cx-title">{head}</h1>
         {(phase.k === 'q' || phase.k === 'rest') && <span className="cx-bar" aria-label={`السؤال ${AR(num)} من ${AR(total)}`}><i style={{ width: `${(num / total) * 100}%` }} /></span>}
       </header>
+      <ReviewBar id={trip === 2 ? 'امتحان2' : 'امتحان1'} />
       <main className="cl-stage">
         {(phase.k === 'q' || phase.k === 'missed') && fig && <GFig fig={phase.k === 'missed' ? solvedFig(fig, q!.cards.find(c => c.right)?.text) : fig} label={head} />}
         {phase.k !== 'q' && phase.k !== 'missed' && (

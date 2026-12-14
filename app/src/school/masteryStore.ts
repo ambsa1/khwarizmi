@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import * as db from '../data/idb';
 import { bookStates, canStartNewLesson, dayNo, keepHighest, type BookLesson, type Ctx, type Grade, type LessonState, type Title } from './mastery';
 import * as R from './masteryRecord';
+import { useProgress } from './book';
 
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 let offsetDays = q.get('dev') === '1' ? Number(q.get('clock') ?? 0) || 0 : 0;
@@ -43,6 +44,8 @@ let loading: Promise<void> | null = null;
 
 export const useMastery = create<S>()((set, get) => {
   const edit = (pid: string, f: (r: R.MasteryRecord) => R.MasteryRecord) => {
+    // the review mode («وضع المراجعة», school/review.tsx) only looks: nothing it does is written to a child's log
+    if (useProgress.getState().dev) return;
     const cur = get().records[pid] ?? R.blankRecord(pid), next = f(cur);
     if (next === cur) return;
     set({ records: { ...get().records, [pid]: next } }); void save(next);
