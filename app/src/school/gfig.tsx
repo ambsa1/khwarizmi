@@ -129,7 +129,7 @@ const CONTENT: Partial<Record<Fig['k'], (f: Fig) => [number, number, number, num
 };
 /** On a tall stage (a phone held upright) pictures laid out in rows (groups, tables…) use a tall canvas, 800×TALL. */
 const TALL = 1000;
-const ROWS = new Set<Fig['k']>(['groups', 'table', 'pic', 'share', 'grid', 'strip', 'tags']);
+const ROWS = new Set<Fig['k']>(['groups', 'table', 'pic', 'share', 'grid', 'strip', 'tags', 'array']);
 export function figView(fig: Fig, tall: boolean, aspect = 0): { vb: string; h: number } {
   if (tall && ROWS.has(fig.k)) return { vb: `0 0 ${W} ${TALL}`, h: TALL };
   // a nearly square stage (an exam question on a phone) draws rows of things as tall as the stage, so each is big, not a thin strip in the middle (live check Dec 13)
@@ -188,7 +188,7 @@ function body(f: Fig, tap: (t: string) => void, h: number): ReactNode {
     case 'board': return <Board f={f} />;
     case 'table': return <Table f={f} h={h} tap={tap} />;
     case 'compare': return <Compare f={f} tap={tap} />;
-    case 'array': return <ArrayFig f={f} tap={tap} />;
+    case 'array': return <ArrayFig f={f} tap={tap} h={h} />;
     case 'seq': return <Seq f={f} />;
     case 'eq': return (
       <Tap on={f.tap} name={f.text.replace('□', 'فراغ')} act={() => tap('eq')} ring={[60, 170, 680, 140, 28]}>
@@ -526,17 +526,19 @@ function Compare({ f, tap }: { f: Extract<Fig, { k: 'compare' }>; tap: (t: strin
 }
 
 // ------------------------------------------------------------------ rows of dots (a × b: a rows, b in each row)
-function ArrayFig({ f, tap }: { f: Extract<Fig, { k: 'array' }>; tap: (t: string) => void }) {
+function ArrayFig({ f, tap, h = H }: { f: Extract<Fig, { k: 'array' }>; tap: (t: string) => void; h?: number }) {
+  // on a tall phone stage the rows use the whole height, so each dot or picture is big enough for a child to count
+  const tallSt = h > H, room = tallSt ? h - 290 : 310, cy = tallSt ? (h - 120) / 2 : 220, ly = tallSt ? h - 80 : 430, cap = tallSt ? 130 : 96;
   const covered = f.cover && !f.hint && !f.answer ? f.cover : null;
   const one = (a: { rows: number; cols: number; label?: string }, cx: number, w: number, key: string) => {
     // pictures (coins, trees) as big as the room allows
-    const s = Math.min(f.img ? 80 : 72, w / Math.max(a.cols, 1), 310 / Math.max(a.rows, 1)), x0 = cx + ((a.cols - 1) * s) / 2, y0 = 220 - ((a.rows - 1) * s) / 2;
+    const s = Math.min(f.img ? cap + 4 : cap, w / Math.max(a.cols, 1), room / Math.max(a.rows, 1)), x0 = cx + ((a.cols - 1) * s) / 2, y0 = cy - ((a.rows - 1) * s) / 2;
     if (covered) {
       // each row a band with how many it holds («a groups of b»), or «؟» where that is the question
       // more than six bands stand in two columns (the first on the right) so each band and its number stay big
       const rows = covered === 'rows' ? 1 : a.rows, two = covered !== 'rows' && rows > 6, rpc = two ? Math.ceil(rows / 2) : rows;
-      const bs = covered === 'rows' ? 70 : Math.min(64, 330 / rpc), colW = two ? w / 2 : w;
-      const bh = Math.min(bs * 0.82, 56), bw = Math.min(Math.max(a.cols * s, 170), colW - 16), yy = covered === 'rows' ? 150 : 220 - ((rpc - 1) * bs) / 2;
+      const bs = covered === 'rows' ? 70 : Math.min(tallSt ? 90 : 64, (room + 20) / rpc), colW = two ? w / 2 : w;
+      const bh = Math.min(bs * 0.82, 56), bw = Math.min(Math.max(a.cols * s, 170), colW - 16), yy = covered === 'rows' ? cy - 70 : cy - ((rpc - 1) * bs) / 2;
       return <g key={key}>
         {Array.from({ length: rows }, (_, r) => {
           const bx = two ? cx + (r < rpc ? colW / 2 : -colW / 2) : cx, by = yy + (r % rpc) * bs;
@@ -545,9 +547,9 @@ function ArrayFig({ f, tap }: { f: Extract<Fig, { k: 'array' }>; tap: (t: string
             <T x={bx} y={by} s={Math.min(bh * 0.75, 46)} c={FC.oneText}>{covered === 'ask' ? '؟' : AR(a.cols)}</T>
           </motion.g>; })}
         {covered === 'rows' && <g>
-          <rect x={cx - bw / 2} y={200} width={bw} height={150} rx={26} fill="none" stroke={FC.dot} strokeWidth={3} strokeDasharray="10 8" />
-          <T x={cx} y={275} s={64} c={FC.oneText}>؟</T></g>}
-        {a.label && <T x={cx} y={430} s={44}>{a.label}</T>}
+          <rect x={cx - bw / 2} y={cy - 20} width={bw} height={150} rx={26} fill="none" stroke={FC.dot} strokeWidth={3} strokeDasharray="10 8" />
+          <T x={cx} y={cy + 55} s={64} c={FC.oneText}>؟</T></g>}
+        {a.label && <T x={cx} y={ly} s={44}>{a.label}</T>}
       </g>;
     }
     return <g key={key}>
@@ -559,13 +561,13 @@ function ArrayFig({ f, tap }: { f: Extract<Fig, { k: 'array' }>; tap: (t: string
         return <motion.circle key={i} cx={x0 - c * s} cy={y0 + r * s} r={s * 0.36} fill={FC.dot} stroke="#fff" strokeWidth={2}
           initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.015 }} />;
       })}
-      {a.label && <T x={cx} y={430} s={f.second ? 46 : 54}>{a.label}</T>}
+      {a.label && <T x={cx} y={ly} s={f.second ? 46 : 54}>{a.label}</T>}
     </g>;
   };
-  return <Tap on={f.tap} name="صفوف النقاط" act={() => tap('array')} ring={[30, 40, 740, 420, 30]}>
-    <rect x={0} y={0} width={800} height={480} fill="transparent" />
+  return <Tap on={f.tap} name="صفوف النقاط" act={() => tap('array')} ring={[30, 40, 740, h - 60, 30]}>
+    <rect x={0} y={0} width={800} height={h} fill="transparent" />
     {f.second ? <>{one(f, 590, 320, 'a')}{one(f.second, 210, 320, 'b')}</> : one(f, 400, 640, 'a')}
-    {f.tap && <Glow x={30} y={40} w={740} h={420} r={30} on />}
+    {f.tap && <Glow x={30} y={40} w={740} h={h - 60} r={30} on />}
   </Tap>;
 }
 
